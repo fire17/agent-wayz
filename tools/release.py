@@ -50,12 +50,12 @@ LOOK = """() => { const c = document.querySelector('#map'), d = c.getContext('2d
   return { board: app.board, places: app.last?.places?.length || 0, colours: n.size }; }"""
 
 
-# the whole past of a map, moment by moment, with shells, monitors and helpers that come and go: nothing in it may fail to be drawn
-PAST = """() => { const s = app.story, end = s.end, was = [app.t, app.pinned]; app.pinned = false; s.gear ||= new Map(); let fault = '', drawn = 0;
+# the whole past of a map, moment by moment, with shells, monitors and helpers that come and go, in every look there is: nothing in it may fail to be drawn
+PAST = """all => { const s = app.story, end = s.end, was = [app.t, app.pinned], own = app.world.id, looks = all ? WORLDS.map(w => w.id) : [own], few = []; app.pinned = false; s.gear ||= new Map(); let fault = '';
   for (const n of s.crew) { const g = s.gear?.get(n) || {}; g.parts ||= new Map(); s.gear?.set(n, g); const kinds = ['shell', 'monitor', 'helper']; for (let i = 0; i < 24; i++) { const at = end * i / 24; g.parts.set('trial' + i, { id: 'trial' + i, b: kinds[i % 3], text: 'trial', s: at, e: i % 4 ? at + end / 9 : null, lasts: i % 4 === 0, last: i % 3 === 1 ? s.t0 + end : 0 }); } }
-  for (let i = 0; i <= 160 && !fault; i++) { app.t = end * i / 160; app.now += .05; app.playing = false; try { before = 0; app.touched = 1e12; picture_(60); drawn += +(app.last?.t === app.t); } catch (why) { fault = `${why.message} at ${Math.round(app.t)} of ${Math.round(end)} s`; } }
+  for (const look of looks) { let drawn = 0; if (app.world.id !== look) setWorld(look); for (let i = 0; i <= 160 && !fault; i++) { app.t = end * i / 160; app.now += .05; app.playing = false; try { before = 0; app.touched = 1e12; picture_(60); drawn += +(app.last?.t === app.t); } catch (why) { fault = `${why.message} at ${Math.round(app.t)} of ${Math.round(end)} s in the look ${look}`; } } if (!fault && drawn < 100) few.push(`${look} drew only ${drawn} pictures`); }
   for (const n of s.crew) for (const k of [...(s.gear?.get(n)?.parts?.keys() || [])]) if (String(k).startsWith('trial')) s.gear.get(n).parts.delete(k);
-  [app.t, app.pinned] = was; before = performance.now() - 20; return fault || (app.faults ? app.fault : '') || (drawn < 100 ? `only ${drawn} pictures were drawn` : ''); }"""
+  if (app.world.id !== own) setWorld(own); [app.t, app.pinned] = was; before = performance.now() - 20; return fault || (app.faults ? app.fault : '') || few.join(', '); }"""
 
 
 async def starts(folder: str, home: str, port: int, shots: str) -> None:
@@ -78,7 +78,7 @@ async def starts(folder: str, home: str, port: int, shots: str) -> None:
                     await page.wait_for_timeout(2500)
                     got = await view.evaluate(LOOK)
                     await page.screenshot(path=f"{shots}/{w}-{m}.png")
-                    if fault := await view.evaluate(PAST):
+                    if fault := await view.evaluate(PAST, w == 1512):
                         bad.append(f"playing the past of {m} at {w} wide: {fault}")
                     if got["places"] < 1 or got["colours"] < 12:
                         bad.append(f"no map to be seen: {m} at {w} wide, {got}")
@@ -108,7 +108,7 @@ def check(new: Path) -> None:
     harmless(home)
     shutil.rmtree(shots, ignore_errors=True)
     shots.mkdir(mode=0o700, parents=True)
-    got = subprocess.run(["nice", "uvx", "--quiet", "--with", "playwright", "python", __file__, "starts", str(new), str(home), str(port), str(shots)], capture_output=True, text=True, timeout=300)
+    got = subprocess.run(["nice", "uvx", "--quiet", "--with", "playwright", "python", __file__, "starts", str(new), str(home), str(port), str(shots)], capture_output=True, text=True, timeout=900)
     print(got.stdout.rstrip())
     shutil.rmtree(home, ignore_errors=True)
     if not got.stdout.rstrip().endswith("STARTS"):
