@@ -153,3 +153,14 @@ def test_a_number_nobody_had_said_yet_claims_no_later_words():
     """An older map can hold one. The words that came later are still not on the map, for the board and for the page."""
     ev = lambda n, by, **o: {"n": n, "t": 100.0 + n, "by": by, "o": o}; events = [ev(1, "you", op="said", text="One.", who="you", phrases=[{"n": 1, "a": 0, "b": 4}]), ev(2, "surveyor", op="place", id="p", title="P", said=[1, 2], meant=["2-9"]), ev(3, "surveyor", op="aside", at=[2]), ev(4, "you", op="said", text="Two.", who="you", phrases=[{"n": 2, "a": 0, "b": 4}])]
     assert page("const s = new Live('m'); s.take(IN.events); return [...s.cover(s.now() + 1).keys()];", events=events) == [1] and board.Board(events).missing() == [2]
+
+
+def test_a_verified_arrival_supersedes_the_last_followed_tool():
+    board.put("demo", "driver", [dict(op="crew", name="driver"), dict(op="place", id="p", title="Export"),
+                                 dict(op="drive", id="p", text="Exporting")], t=10)
+    board.put("demo", "driver", [dict(op="note", id="p", text="Writing")], t=11)
+    board.put("demo", "driver", [dict(op="arrive", id="p", text="Totals verified")], t=12)
+    events = board.read("demo")
+    events[-2]["kind"] = "tool"
+    assert page("""const s = new Live('demo'); s.take(IN.events);
+        return [s.people(1)[0].text, s.people(2)[0].text];""", events=events) == ["Writing", "Totals verified"]

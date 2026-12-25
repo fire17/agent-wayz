@@ -137,8 +137,8 @@ class Live extends Story {
       }
       const live = pulse?.[name]; let fresh = false;
       if (live && live.t - this.t0 <= t + 5 && live.t - this.t0 >= at && this.now() - t < 5) { text = live.text; at = live.t - this.t0; fresh = true; }
-      const action = this.notes.findLast(n => n.who === name && n.t <= t && n.kind);
-      if (action && action.t > at) {
+      const action = this.notes.findLast(n => n.who === name && n.t <= t);
+      if (action?.kind && action.t > at) {
         text = action.text; at = action.t; fresh = true;
         if (action.target && this.graph(t).places.has(action.target) && !this.over(action.target, t)) place = action.target;
       }

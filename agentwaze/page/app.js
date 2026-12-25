@@ -111,7 +111,7 @@ function paintWords(S) {
   if (then?.head && app.latest !== story.id + latest) {                          // another moment, other last words: they are brought into sight if they are not
     app.latest = story.id + latest; const top = then.head.offsetTop - talk.offsetTop, end = then.el.offsetTop + then.el.offsetHeight - talk.offsetTop; if (end < talk.scrollTop + 40 || top > talk.scrollTop + talk.clientHeight - 40) { talk.scrollTop = top - 12; app.scrolled = then.el; }
   }
-  if (!talk.matches(':hover') && app.playing) {                                // follow the marker, unless the person is reading
+  if (then && !talk.matches(':hover') && app.playing) {                                // follow the marker, unless the person is reading
     const o = story.ops.slice(0, story.count(t)).reverse().find(o => o.o.said || o.o.meant), first = o && t < story.messages[latest].to + .5 && o.msg === latest ? numbers(o.o.said?.length ? o.o.said : o.o.meant)[0] : 0, target = first ? app.spans.get(first) : t < story.messages[latest].from ? story.messages[latest].el : null;
     if (target && target !== app.scrolled) { app.scrolled = target; const y = target.offsetTop - talk.offsetTop - talk.clientHeight * .3; if (first || latest) talk.scrollTo({ top: y, behavior: 'smooth' }); }
   }

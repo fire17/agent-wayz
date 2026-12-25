@@ -260,3 +260,14 @@ def test_other_agent_wrappers_cannot_become_user_requests(trial):
            claude("c", "This session is being continued from a previous conversation that ran out of context.\nPRIVATE"),
            claude("d", "PRIVATE", session_id=OTHER))
     assert content(start(), "message") == ["Public"]
+
+
+def test_activity_can_precede_the_first_words():
+    """A tool-only start or a board made with op can have no messages yet."""
+    import subprocess
+    js = (Path(__file__).parents[1] / "agentwaze/page/app.js").read_text()
+    paint = js[js.index("function paintWords("):js.index("/* ── the clock")]
+    subprocess.run(["node", "-e", paint + """
+        const app = { hot: new Set(), playing: true }, $ = () => ({matches: () => false});
+        paintWords({t: 0, story: {count: () => 0, messages: [], chapter: () => null, ops: []}});
+    """], check=True)
