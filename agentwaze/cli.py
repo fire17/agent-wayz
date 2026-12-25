@@ -2,6 +2,13 @@
 
   waze                              every map, and where it stands
   waze MAP                          one map: its places, who has them, what is ready to be driven
+  waze follow                      import this conversation and keep its own local page live
+                                   [--runtime claude|codex] [--as NAME] [--no-open] [--manual reads stdin]
+  waze sync MAP                    catch up, check coverage and show waypoint IDs
+  waze reroute MAP NEW EXISTING "TITLE"    fold a new draft into an unfinished waypoint and keep both sets of phrases
+  waze phrases MAP                 numbered words on a followed map
+  waze pause MAP                   stop reading the transcript. Run follow again to resume
+  waze update MAP -                add missing words from stdin to a followed map
   waze new "WORDS"                  words become a map        (--as NAME, --id ID, --no-plan)
   waze say MAP "MORE WORDS"         more words change it. They go on as "NAME says the user said": as the person's own count only their words on the page or by voice
 
@@ -132,7 +139,7 @@ def heard(mid: str, name: str, wrote: int = 1) -> list[str]:
     """What the person said and decided since this agent last wrote, before the `wrote` events it has just written."""
     ev, out = board.read(mid), []
     b = board.Board(ev)
-    before = max((e["n"] for e in ev[:len(ev) - max(1, wrote)] if e["by"] == name and e["o"]["op"] not in ("said", "crew") and e["n"] < ev[-1]["n"]), default=0)        # these two show it nothing
+    before = max((e["n"] for e in ev[:len(ev) - wrote] if e["by"] == name and not e.get("source") and not e["o"].get("draft") and e["o"]["op"] not in ("said", "crew")), default=0)        # these two show it nothing
     title = lambda o: (b.places.get(o["id"]) or {}).get("title", o["id"])
     for e in ev:
         o = e["o"]
@@ -153,7 +160,51 @@ def heard(mid: str, name: str, wrote: int = 1) -> list[str]:
 
 
 def run(args: list[str]) -> str:
+    from . import follow
     who = flag(args, "--as")
+    if args and args[0] == "follow":
+        runtime = flag(args, "--runtime")
+        if set(args[1:]) - {"--no-open", "--manual"}:
+            raise board.Refused("waze follow [--runtime claude|codex] [--as NAME] [--no-open] [--manual]")
+        return follow.start(runtime, signed(who) if who else "", sys.stdin.read() if "--manual" in args else None, "--no-open" not in args)
+    if args:
+        mid = args[0] if follow.MAP.fullmatch(args[0]) else args[1] if len(args) > 1 else ""
+        if follow.MAP.fullmatch(mid) and (board.HOME / "following" / mid / follow.BINDING).is_file():
+            with follow.scoped(mid):
+                state = follow.read()
+                if state["runtime"] != "manual":
+                    from . import conversation
+                    if conversation.identity(state["runtime"])[1] != state["sid"]:
+                        raise board.Refused("this map belongs to another session")
+                name = who or state["name"]
+                if args[0] == "pause":
+                    with board.alone(mid):
+                        follow.save({**follow.read(), "paused": True})
+                    return "Paused. This map stays here. Resume with waze follow in the same session."
+                if args[0] == "update" and args[2:] == ["-"]:
+                    follow.update(mid, sys.stdin.read())
+                    return follow.report(mid)
+                if args[0] == "phrases":
+                    return "\n".join(f"[{p['n']}] {e['o']['text'][p['a']:p['b']]}" for e in board.read(mid)
+                                     if e["o"]["op"] == "said" for p in e["o"]["phrases"])
+                if args[0] == "reroute" and len(args) == 5:
+                    follow.reroute(mid, *args[2:])
+                    return follow.report(mid)
+                if args[0] == "sync":
+                    status = follow.poll()
+                    if status != "Paused":
+                        with board.alone("start"):
+                            status += " · " + follow.setup.start(False).splitlines()[0]
+                    return "\n".join([status, follow.report(mid), *heard(mid, name, 0)])
+                if args[0] in (*board.DRIVE, "ask", "answer", "upgrade", "op", "brief", mid):
+                    return command(args, name)
+                raise board.Refused("this local conversation accepts sync, pause, update MAP -, and waypoint operations")
+        if args[0] in ("sync", "pause", "update", "reroute", "phrases"):
+            raise board.Refused("expected an existing followed map ID. Use waze follow")
+    return command(args, who)
+
+
+def command(args: list[str], who: str) -> str:
     if not args:
         rows = board.maps()
         return "\n".join(f"{m['id']:<34} {m['arrived']}/{m['places']} reached, {m['driving']} driving{', ' + str(m['blocked']) + ' blocked' if m['blocked'] else ''}  {m['title']}" for m in rows) or 'no maps yet. Try: waze new "what you want"'
@@ -260,6 +311,8 @@ def main() -> None:
         out = run(sys.argv[1:])
         if out:
             print(out)
+    except OSError as why:
+        sys.exit(f"waze: {why.strerror or 'local file or page unavailable'}")
     except (board.Refused, planner.Off) as why:
         sys.exit(f"waze: {why}")
     except (IndexError, ValueError, KeyError) as why:

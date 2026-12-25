@@ -19,6 +19,11 @@ class Live extends Story {
     for (const e of events) {
       if (e.n <= this.last) continue; this.last = e.n; this.t0 ||= e.t; this.events.push(e);
       const t = e.t - this.t0, o = e.o;
+      // Python counts code points. JavaScript slices UTF-16 code units.
+      if (o.op === 'said' && /[\uD800-\uDBFF]/.test(o.text)) {
+        const offsets = [0]; for (const ch of o.text) offsets.push(offsets.at(-1) + ch.length);
+        o.phrases = o.phrases.map(p => ({ ...p, a: offsets[p.a], b: offsets[p.b] }));
+      }
       if (o.yes === 0 && o.op !== 'yes') this.sign(o.id, { t, op: 'void', by: e.by });                 // the yes was for what stood there before
       if (o.op === 'said' && o.part?.[0] > 1 && this.messages.length) {          // a long message, written in parts (oldtalk.py): one message again
         const m = this.messages.at(-1), k = m.text.length + (o.gap || '').length, moved = o.phrases.map(p => ({ ...p, a: p.a + k, b: p.b + k }));
@@ -39,7 +44,7 @@ class Live extends Story {
       else if (o.op === 'gear') { (this.gears.get(o.name) || this.gears.set(o.name, []).get(o.name)).push({ t, gear: o.gear }); this.notes.push({ t, who: o.name, op: 'gear', text: `You chose its gear: ${(GEARS_LOOK[o.gear]?.name || o.gear).toLowerCase()}.` }); }
       else if (['ask', 'answer', 'yes', 'no', 'upgrade'].includes(o.op)) { this.sign(o.id, { ...o, t, by: e.by }); this.notes.push({ t, who: e.by === 'you' ? '' : e.by, op: o.op, id: o.id, text: (o.op === 'upgrade' ? 'Better now: ' : o.op === 'ask' ? 'Asked: ' : '') + (o.text || '') }); }
       else if (o.op === 'calm') this.calm.set(o.name, !!o.on);
-      else if (o.op === 'note') this.notes.push({ t, who: e.by, op: 'note', text: o.text });
+      else if (o.op === 'note') this.notes.push({ t, who: e.by, op: 'note', kind: e.kind, target: o.id, text: e.kind ? o.text.slice(0, 180) : o.text });
       else {
         if (o.op === 'map' && o.replay) this.ended = Math.max(1, o.replay.to - this.t0);     // a past conversation (oldtalk.py): its clock stops where it ended
         const drawn = { ...o }; for (const k of ['said', 'meant', 'at']) if (o[k] != null) drawn[k] = numbers(o[k]).filter(n => n > 0 && n <= this.phrases.length);      // what nobody had said yet is not meant, and later words do not become it
@@ -132,6 +137,11 @@ class Live extends Story {
       }
       const live = pulse?.[name]; let fresh = false;
       if (live && live.t - this.t0 <= t + 5 && live.t - this.t0 >= at && this.now() - t < 5) { text = live.text; at = live.t - this.t0; fresh = true; }
+      const action = this.notes.findLast(n => n.who === name && n.t <= t && n.kind);
+      if (action && action.t > at) {
+        text = action.text; at = action.t; fresh = true;
+        if (action.target && this.graph(t).places.has(action.target) && !this.over(action.target, t)) place = action.target;
+      }
       if (!text) { const n = this.notes.findLast(n => n.who === name && n.t <= t && n.text); if (n) { text = n.text; at = n.t; } }
       const m = this.mood(name, t); if (m && m.is !== 'works') { text = m.text || text; at = m.t; fresh = false; }
       return { name, place, text, at, fresh, tier: this.tier(name), own: this.own(name), on: m?.on || [], gear: this.gearOf(name, t), is: m?.is || (this.about?.[name]?.session ? 'works' : ''), rests: this.rests(name, t) };

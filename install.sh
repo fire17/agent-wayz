@@ -1,5 +1,5 @@
 #!/bin/sh
-# Lets Claude Code find Agent Wayz: one link to the command, one to each skill.
+# Lets Codex and Claude Code find Agent Wayz: one link to the command, one to each skill.
 # It copies nothing, downloads nothing, changes no settings, and never replaces anything that is not its own. ./install.sh --remove takes the links away again.
 here="$(cd "$(dirname "$0")" && pwd -P)"
 bin="${XDG_BIN_HOME:-$HOME/.local/bin}"
@@ -17,6 +17,7 @@ link() {  # FROM TO
 [ "$1" = "--remove" ] && remove=1
 link "$here/bin/waze" "$bin/waze"
 for s in "$here"/skills/*/; do s="${s%/}"; link "$s" "$skills/$(basename "$s")"; done
+link "$here/skills/agent-wayz" "$HOME/.agents/skills/agent-wayz"
 [ "$remove" ] && { echo "Your maps are still in ~/.agentwaze."; exit 0; }
 echo
 "$here/bin/waze" doctor

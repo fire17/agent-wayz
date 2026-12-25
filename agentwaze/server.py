@@ -13,7 +13,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
-from . import board, costs, guides, harness, history, launch, minds, planner, voice, watch, eyes
+from . import board, costs, follow, guides, harness, history, launch, minds, planner, voice, watch, eyes
 
 PAGE = Path(os.environ.get("WAZE_PAGE") or Path(__file__).with_name("page"))
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".ttf": "font/ttf"}
@@ -100,9 +100,23 @@ class App:
         self.launch = launch.Line(self.guides.sessions, lock=self.guides.lock)
         self.minds = minds.Minds(self.watch, sessions=self.guides.sessions)          # an ultracode or a subagent, opened up. Read only when the page asks
         self.costs = costs.Costs(self.watch)
-        self._left_over()
+        self.following = (board.HOME / follow.BINDING).is_file()
+        self.tracking = ""
+        if not self.following:
+            self._left_over()
         self.voice = voice.Voice(self.now, self.plan, lambda mid, name: self.guides.wake(mid, name, by="you"), self.block)
-        threading.Thread(target=self._look, daemon=True).start()
+        threading.Thread(target=self._follow if self.following else self._look, daemon=True).start()
+
+    def _follow(self):
+        # No session discovery, planner, background guides or voice in this home.
+        while True:
+            try:
+                self.tracking = follow.poll()
+            except board.Refused as why:
+                self.tracking = str(why)
+            except Exception:
+                self.tracking = "Sync failed. Check waze sync and the transcript permissions."
+            time.sleep(1)
 
     def _look(self) -> None:
         """Who is doing what. One look a second for everybody, however many pages are open."""
@@ -297,6 +311,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         url, q = got
         if url.path == "/events":
             return self.events(q) if secrets.compare_digest(q.get("key", ""), APP.key) else self.reply(403, {"error": "open the page again"})
+        if getattr(APP, "following", False) and url.path in (*costs.PATHS, *history.PATHS, *minds.PATHS):
+            return self.reply(403, {"error": "this page follows just one conversation"})
         if url.path in costs.PATHS:                          # what the stops took. With the key, as all that follows: it is about the person's work
             return self.reply(*APP.costs.answer(url.path, q)) if secrets.compare_digest(q.get("key", ""), APP.key) else self.reply(403, {"error": "open the page again"})
         if url.path in history.PATHS:                        # how the time passed, over the days
@@ -338,7 +354,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if ev:
                     sizes[m["id"]], sent[m["id"]] = size, ev[-1]["n"]
                     say({"map": m["id"], "events": ev})
-            say({"can": CAN, "runs": format(hash(RUNS) & 0xffffffffffff, "x")})
+            say({"can": ("shown", "decide", "update", "follow") if getattr(APP, "following", False) else CAN, "runs": format(hash(RUNS) & 0xffffffffffff, "x")})
             say({"ready": True, "clock": time.time()})
             heard, _ = APP.voice.since(1 << 60)
             say({"voice": {"state": APP.voice.state}})
@@ -352,6 +368,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         if ev := board.read(f.stem, sent.get(f.stem, 0)):
                             sent[f.stem] = ev[-1]["n"]
                             say({"map": f.stem, "events": ev})
+                if getattr(APP, "following", False) and measured.get("tracking") != APP.tracking:
+                    measured["tracking"] = APP.tracking
+                    say({"tracking": APP.tracking})
                 own = harness.own_file()
                 stamp = (own.stat().st_mtime_ns if own.is_file() else 0, json.dumps(APP.making))
                 if stamp != drawn:
@@ -402,6 +421,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.reply(413, {"error": "that is too long to take in one piece. Nothing was written; say it in several"})
         try:
             ask = json.loads(self.rfile.read(size))
+            if getattr(APP, "following", False):
+                mid = follow.read()["mid"]
+                if ask.get("map") != mid or url.path not in ("/say", "/shown", *DECIDES):
+                    return self.reply(403, {"error": "this page follows just one conversation"})
+                if url.path == "/say":
+                    follow.update(mid, str(ask.get("text") or ""), page=True)
+                    return self.reply(200, {"map": mid, "local": True})
             if url.path == "/say":                                       # words from the person: a new map, or more for this one
                 text, mid = str(ask.get("text") or ""), str(ask.get("map") or "")
                 if mid:

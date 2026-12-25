@@ -180,3 +180,23 @@ canvas.picture { position: static; display: block; flex: none; }
   #mine > #status:not(:empty) { position: static; font-size: 13px; flex-basis: 100%; margin: 0; }
   #top { overflow: auto hidden; scrollbar-width: none; justify-content: flex-start; padding-bottom: 2px; } #top > * { flex: none; }
 }
+
+/* A private session keeps the conversation on this page. */
+.following :is(#fresh, #talkto, #dictate) { display: none; }
+#activity { padding: 10px 18px; text-align: left; border-bottom: 1px solid var(--line); color: var(--key); font-weight: 600; }
+#activity:hover { background: var(--tray); }
+#activity[data-issue=true] { color: var(--ink); background: var(--open); }
+#conversation { margin: auto; background: var(--panel); color: var(--ink); border-radius: 18px; border: 0; width: min(94vw, 680px); box-shadow: var(--lift); }
+#conversation::backdrop { background: #111a3866; }
+#conversation header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; }
+#conversation button { color: var(--key); background: var(--tray); padding: 6px 12px; border-radius: 8px; }
+#conversation > div { max-height: 70vh; overflow-y: auto; }
+#conversation article { padding: 14px 20px; border-top: 1px solid var(--line); }
+#conversation article b, #conversation time { font-size: 13px; color: var(--soft); }
+#conversation time { float: right; }
+#conversation article p { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; }
+/* Reuse the example tabs' space so an open question cannot push Send off a phone. */
+#words:has(#activity:not([hidden])) #examples { display: none; }
+.following #mine #fresh { display: none !important; }
+#activity { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; flex: none; }
+@media (max-width: 760px) { #activity { padding: 7px 14px; font-size: 14px; } }

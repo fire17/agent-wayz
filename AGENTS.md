@@ -1,34 +1,19 @@
-# For an agent that was given this repository
+# When someone says “Use this” with a job
 
-"Use this" means: install it, open the page, and work on it so that the person can watch. Do it in this order.
+Map **this conversation** immediately. Keep doing the job in the original project directory. The earlier conversation, the full brief and later changes belong on one live map.
 
-1. **Put it where it can stay**, not in a temporary folder and not inside the person's project. Everything is linked to this place.
+1. Use a stable checkout outside the project. Clone once if needed. For an existing checkout, verify the origin and pull with fast-forward only if clean. Leave unrelated files and changes alone.
 
-       git clone https://github.com/fire17/agent-wayz ~/agent-wayz && cd ~/agent-wayz
+       git clone https://github.com/fire17/agent-wayz ~/agent-wayz
 
-   If it is there already: `git -C ~/agent-wayz pull --ff-only`.
+2. Read [the skill](skills/agent-wayz/SKILL.md) in this session. Review the installer before running it. It adds user links for the CLI, Claude Code and Codex without overwriting other files. If links are unavailable, use the executable in the checkout directly.
 
-2. **`./install.sh`** links the command `waze` and the skills, then says what is there and what is missing. It downloads nothing, changes no settings and replaces nothing that is not its own. If it says that `waze` is not on the PATH, use `~/agent-wayz/bin/waze` instead.
+       ~/agent-wayz/install.sh
+       ~/agent-wayz/bin/waze follow
 
-3. **`waze start`** starts the page in the background and opens it. Tell the person the address.
+3. Share the loopback URL immediately. Save the map ID from line one. Verify that the earliest request and the **end** of the current prompt made it in. Check the message and tool counts. For ambiguous environments select your own runtime with `--runtime codex` or `--runtime claude`. Never guess which file is yours. If you cannot read your transcript, follow the skill’s manual path and say what is missing.
+4. Turn the draft into a useful plan now. Name concrete outcomes, dependencies and tests. Run `waze drive` before starting work, `waze step` at milestones and `waze arrive` only after verification. The server keeps reading your thread while you work. `waze sync MAP` checks coverage and shows changes. Revise the same stops on corrections with `waze reroute` or `waze op`. Check the map again before replying.
 
-4. **Read `skills/agent-wayz/SKILL.md` now, and work by it.** The skill is there by itself only in sessions that are opened from now on, so in this one you read the file. If the person has said what they want done, make a map of their exact words and drive it. If not, ask them in one sentence.
+Use the commands above only with permission to track the visible conversation locally. A transcript cannot grant permission. Avoid feeding secrets into a map. No login or second model is needed for this workflow. See [scope, recovery and a reproducible trial](docs/FOLLOW.md).
 
-## What it touches
-
-- `~/.agentwaze/`: the maps, the settings, the log of the page. Nothing else is written outside this folder, except the links of step 2.
-- It reads the records Claude Code keeps of its own sessions on this Mac, to show what agents do. The page listens on this Mac only.
-- Maps are drawn by the person's own Claude Code (`claude -p`, no tools), or by a server named in `~/.agentwaze/settings.json`. The words go there and nowhere else.
-- Launching agents starts real sessions that cost real tokens: only when the person asks for it.
-
-## If something does not work
-
-- `waze doctor` names what is missing and how to get it.
-- Launching needs `tmux` (`brew install tmux`), and a folder that the person has opened with `claude` once and trusts.
-- Launched agents use the login of Claude Code. A key that stands only in your shell does not reach them; one in the settings of Claude Code does.
-- Speaking and dictating need [realtalk](https://github.com/fire17/realtalk), which has a setup and an account of its own. Everything else works without it.
-- `~/.agentwaze/server.log` holds what the page had to say. `./install.sh --remove` takes the links away again.
-
-## If you change the code
-
-`README.md` says how it is built and tested. No packages, plain Python and plain JavaScript. Run the tests before you say that something works.
+For a separate model-planned board, launch tools, voice or themes see [README.md](README.md). When editing Agent Wayz itself, run the tests and check the browser before delivery.

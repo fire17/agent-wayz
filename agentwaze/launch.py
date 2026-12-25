@@ -290,7 +290,7 @@ def program() -> tuple[list[str], dict]:
 
 def clean(env) -> dict:
     """The server may itself have been started by an agent. A new session must not take itself for a part of that one, nor for its model or its route."""
-    return {k: v for k, v in env.items() if k not in ("CLAUDECODE", "TMUX", "TMUX_PANE", "PYTHONPATH", "WAZE_AS") and not k.startswith(("CLAUDE_CODE_", "ANTHROPIC_"))}
+    return {k: v for k, v in env.items() if k not in ("CLAUDECODE", "TMUX", "TMUX_PANE", "PYTHONPATH", "WAZE_AS", "CODEX_THREAD_ID") and not k.startswith(("CLAUDE_CODE_", "ANTHROPIC_"))}
 
 
 def tmux(*args: str) -> subprocess.CompletedProcess:

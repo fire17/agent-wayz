@@ -20,6 +20,7 @@
 <section id="words" aria-label="What was said">
   <nav id="examples" aria-label="Examples"></nav>
   <label id="which" hidden><span>Map</span><select id="maps" aria-label="Which map"></select></label>
+  <button id="activity" hidden>Conversation</button>
   <div id="talk"></div>
   <section id="asks" hidden aria-label="Questions for you"></section>
   <div id="crew" hidden aria-label="Who is doing what"></div>
@@ -33,6 +34,10 @@
   </form>
 </section>
 
+<dialog id="conversation" aria-labelledby="conversation-title">
+  <header><b id="conversation-title">Conversation and activity</b><button type="button">Close</button></header>
+  <div></div>
+</dialog>
 <header id="top">
   <div id="worlds" role="radiogroup" aria-label="How the map looks"></div>
   <div id="kinds" role="radiogroup" aria-label="Who drives"></div>

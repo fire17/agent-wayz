@@ -65,7 +65,7 @@ def test_it_starts_once_in_the_background_and_takes_a_free_port(tmp_path):
 
 def test_the_check_up_names_what_is_missing(mac, monkeypatch):
     out = setup.doctor(); assert "Claude Code itself" in out and "Everything that is needed is there" in out; monkeypatch.setattr(planner, "program", lambda: "")
-    with pytest.raises(board.Refused, match="(?s)MISSING.*claude.com"): setup.doctor()
+    assert "waze follow works offline" in setup.doctor()
 
 
 # ── installing ──────────────────────────────────────────────────────────────

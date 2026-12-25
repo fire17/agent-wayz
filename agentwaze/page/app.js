@@ -42,10 +42,36 @@ function load(id, at = 0) {
 function begin(story, at = 0, keep = false) {
   app.story = story; app.t = at; app.layouts = new Map(); app.last = null;
   if (!keep) { app.pos.clear(); app.flyers.clear(); app.cams.clear(); app.pick = ''; app.hot.clear(); app.playing = true; app.flown.clear(); $('#card').hidden = true; app.who = app.guide = app.asked = ''; }
-  writeWords(); writeTrack(); app.marked = ''; app.scrolled = 0;
+  writeWords(); writeTrack(); refreshActivity(); app.marked = ''; app.scrolled = 0;
 }
 
 /* ── the words ──────────────────────────────────────────────────────────── */
+
+// The canvas shows a short line. This view keeps the full visible activity.
+function refreshActivity() {
+  const button = $('#activity'), box = $('#conversation'), s = app.story;
+  button.hidden = !s?.board || !app.tracking;
+  if (button.hidden) return;
+  const count = s.events.filter(e => e.kind === 'tool').length;
+  button.textContent = app.tracking + ' · Conversation · ' + count + (count === 1 ? ' call' : ' calls');
+  button.dataset.issue = String(!['Following', 'Manual'].includes(app.tracking));
+  if (!box.open) return;
+  const rows = box.lastElementChild, atEnd = rows.scrollHeight - rows.scrollTop - rows.clientHeight < 40;
+  for (const e of s.events.slice(rows.seen || 0)) {
+    const o = e.o, what = { message: 'In chat', delegated: 'Delegated task', page: 'On the page', reply: e.by, tool: 'Tool' }[e.kind];
+    if (!what && !['drive', 'step', 'arrive', 'wait', 'back', 'block', 'upgrade', 'ask', 'answer'].includes(o.op)) continue;
+    const when = new Date((e.at || e.t) * 1000).toLocaleTimeString();
+    rows.append(el('article', {}, el('b', { textContent: (what || o.op) + (o.id ? ' · ' + o.id : '') }),
+      el('time', { textContent: when }), el('p', { textContent: o.text || '', dir: 'auto' })));
+  }
+  rows.seen = s.events.length;
+  if (atEnd) rows.scrollTop = rows.scrollHeight;
+}
+$('#activity').onclick = () => {
+  const box = $('#conversation'); box.lastElementChild.replaceChildren(); box.lastElementChild.seen = 0;
+  box.showModal(); refreshActivity();
+};
+$('#conversation button').onclick = () => $('#conversation').close();
 
 function writeWords() {
   const talk = $('#talk'), many = app.story.messages.length > 1; app.spans.clear();
@@ -58,6 +84,7 @@ function writeWords() {
       s.onmouseenter = () => app.hot.add(ph.n); s.onmouseleave = () => { if (!app.pick) app.hot.delete(ph.n); };
       app.spans.set(ph.n, s); p.append(s); at = ph.b;
     }
+    if (at < m.text.length) p.append(m.text.slice(at));
     const when = app.story.board ? new Date((app.story.t0 + m.s) * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '', who = app.example === 'waze' ? `Recording ${i + 1}` : app.story.board ? `${m.by === 'you' ? 'You' : m.by}, ${when}${i ? ' · the way changed here' : ''}` : `Message ${i + 1}`;
     const head = many || app.story.board ? [el('p', { className: 'said-by' + (app.story.board && i ? ' new' : ''), textContent: who })] : [];
     m.el = p; m.head = head[0]; return [...head, p];
@@ -367,6 +394,7 @@ if (window.LIVE) {
         if (app.story === s) { if (words) { const at = app.t, held = app.pick; begin(s, at, true); app.pick = held; $('#talk').scrollTo({ top: 1e6, behavior: 'smooth' }); } else s.graphs.size > 40 && s.graphs.clear(); }
         if (app.opened) listMaps();
       }
+      if ('tracking' in d || d.map) { if ('tracking' in d) app.tracking = d.tracking; refreshActivity(); }
       if (d.now) { app.pulse = d.now; const was = app.planning; app.planning = d.planning; if (JSON.stringify(was) !== JSON.stringify(d.planning)) app.news = performance.now(); const w = app.waiting; if (w && was[w] === '' && d.planning[w]) { $('#status').textContent = d.planning[w] === 'done' ? ($('#words').classList.contains('asked') ? '' : 'Say more, and this map changes.') : d.planning[w]; app.waiting = ''; app.marked = ''; } }
       if (d.voice) window.hearVoice?.(d.voice);
       if (d.blocks) takeBlocks(d);
@@ -374,6 +402,11 @@ if (window.LIVE) {
       if (d.pace || d.lying) takePace(d);
       if (d.launch) hearLaunch(d.launch);
       if (d.lying) picks.lying = d.lying;
+      if (d.can?.includes('follow')) {
+        document.body.classList.add('following');
+        $('#say').placeholder = 'Add a change for the agent to read at its next check-in';
+        $('#send').textContent = 'Add to map';
+      }
       if (d.can || d.ready || 'waits' in d) hearServer(d);
       if (d.ready) { app.opened = true; listMaps(); app.first?.(); }
     };
@@ -387,7 +420,7 @@ if (window.LIVE) {
     e.preventDefault(); const text = $('#say').value.trim(); if (!text || $('#send').disabled) return; $('#send').disabled = true; $('#status').textContent = 'Thinking…';
     try {
       const into = app.story.board && !app.fresh ? app.board : '', r = await fetch('say?key=' + window.LIVE, { method: 'POST', body: JSON.stringify({ text, map: into }) }), d = await r.json(); if (!r.ok) throw new Error(d.error);
-      $('#say').value = ''; app.fresh = false; app.waiting = d.map; app.planning[d.map] = '';
+      $('#say').value = ''; app.fresh = false; if (!d.local) { app.waiting = d.map; app.planning[d.map] = ''; }
       for (let i = 0; i < 40 && !app.boards.has(d.map); i++) await new Promise(done => setTimeout(done, 100)); if (app.board !== d.map || app.example !== 'live') show(d.map); app.pinned = true; speed(); $('#fresh').hidden = false; $('#status').textContent = '';
     } catch (why) { $('#status').textContent = `That did not work: ${String(why.message).slice(0, 400)}. Try again.`; }
     $('#send').disabled = false;

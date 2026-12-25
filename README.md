@@ -2,6 +2,8 @@
 
 **Any request becomes a road map, and AI agents drive it, live.**
 
+**Coding agent given this link with a task?** Read [AGENTS.md](AGENTS.md) and [the skill](skills/agent-wayz/SKILL.md) now. Run `bin/waze follow` from this checkout for the current conversation. Share its URL, organize the whole job into stops, then drive and revise them as you work. Keep the same map for later messages.
+
 ![A request turned into a map, with agents on the road](docs/map.png)
 
 Say or type what you want. A model turns it into a map: a destination, areas, and waypointz, with what depends on what and which of your exact words asked for each. Then coding agents ([Claude Code](https://claude.com/claude-code) sessions) take the roads, and you watch them drive.
@@ -20,13 +22,15 @@ Say or type what you want. A model turns it into a map: a destination, areas, an
 
 ## Give it to your agent
 
-Say this to Claude Code, and then what you want done:
+Give Claude Code or Codex the link alongside your full request, even in the middle of a project.
 
-> Use this: https://github.com/fire17/agent-wayz
+> Use this https://github.com/fire17/agent-wayz
+>
+> Build the dispatch report from our bookings. Keep the validation rules we discussed earlier. Group shipments by island, reconcile every total and test the export.
 
-It installs it, opens the page, turns your words into a map and drives it while you watch. **If you are that agent: your instructions are in [AGENTS.md](AGENTS.md).**
+With a supported local transcript, **follow** reads the conversation from the start and keeps the page current. It uses Python 3.12+ and no second model. The agent refines the draft, updates the plan after corrections and reports verified outcomes. [See the runtime requirements, privacy limits and reproducible Chrome trial](docs/FOLLOW.md). If transcript access is unavailable the agent can track the job manually.
 
-## Or start it yourself
+## Start a separate model-planned board
 
 You need a Mac, Python 3.12 or newer, and Claude Code. To launch agents from the map, also `tmux`. The server and the page use no packages.
 
