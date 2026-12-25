@@ -2,9 +2,10 @@
 
   python3.14 tools/release.py check FOLDER     does it hold? All tests, and does the page really start in a browser, on a harmless copy of the maps. Changes nothing
   python3.14 tools/release.py go FOLDER        the same, and then puts it in place: a copy of the old one is kept, the program goes first, the page only when the new server answers
+  python3.14 tools/release.py ready FOLDER     the same while somebody dictates or talks: it lies ready, and the page says so with a button. Only the person's click, or voice going off, lets it in
   python3.14 tools/release.py back             the version before this one again
 
-It says no while somebody dictates or talks: the server never renews itself then, and a new page would stand before an old server.
+`go` says no while somebody dictates or talks: the server never renews itself then. `ready` cuts nobody off either, and says that it is not in yet.
 Needs uvx, node and Chrome on this Mac; Agent Wayz itself does not."""
 import asyncio
 import json
@@ -123,38 +124,39 @@ def address() -> str:
         no("the page is not running: waze serve")
 
 
-def talking() -> str:
+def hears(name: str, kind: type):
+    """The first thing of this name that the page is told."""
     with urllib.request.urlopen(f"{address()}/events?key={(HOME / 'key').read_text().strip()}", timeout=6) as r:
         end = time.time() + 5
         while time.time() < end:
             line = r.readline().decode()
-            if line.startswith("data:") and isinstance(v := json.loads(line[5:]).get("voice"), dict):
-                return (v.get("state") or v).get("mode") or "?"
-    return "?"
+            if line.startswith("data:") and isinstance(v := json.loads(line[5:]).get(name), kind):
+                return v
+    return None
 
 
-def place(new: Path, keep: bool = True) -> None:
-    if (mode := talking()) != "off":
-        no(f"voice is {mode!r}. Turn dictation or talk off on the page first")
-    if keep:
-        old = HOME / "before" / time.strftime("version-%Y%m%d-%H%M%S")
-        for d in ("agentwaze", *PARTS):
-            if (LIVE / d).is_dir():
-                shutil.copytree(LIVE / d, old / d, ignore=NOT)
-        (HOME / "before" / "last").write_text(str(old))
-        print("the old one is kept in", old)
-        if (LIVE / SHARED).is_file():
-            shutil.copy2(LIVE / SHARED, new / SHARED)
-    log = HOME / "server.log"
-    lines = len(log.read_text().splitlines()) if log.is_file() else 0
+def talking() -> str:
+    v = hears("voice", dict) or {}
+    return (v.get("state") or v).get("mode") or "?"
+
+
+def keeps(new: Path) -> Path:
+    old = HOME / "before" / time.strftime("version-%Y%m%d-%H%M%S")
+    for d in ("agentwaze", *PARTS):
+        if (LIVE / d).is_dir():
+            shutil.copytree(LIVE / d, old / d, ignore=NOT)
+    (HOME / "before" / "last").write_text(str(old))
+    print("the old one is kept in", old)
+    if (LIVE / SHARED).is_file():
+        shutil.copy2(LIVE / SHARED, new / SHARED)
+    return old
+
+
+def program(new: Path) -> None:
     subprocess.run(["rsync", "-a", "--checksum", "--exclude=__pycache__", "--exclude=page", f"{new}/agentwaze/", f"{LIVE}/agentwaze/"], check=True)
-    for _ in range(80):
-        time.sleep(.5)
-        if log.is_file() and len(log.read_text().splitlines()) > lines:
-            break
-    else:
-        no("the program is in place, but its server did not renew itself, so the page was left as it was. Look into server.log")
-    time.sleep(1)
+
+
+def page(new: Path) -> None:
     subprocess.run(["rsync", "-a", "--checksum", f"{new}/agentwaze/page/", f"{LIVE}/agentwaze/page/"], check=True)
     for d in PARTS:
         if (new / d).is_dir():
@@ -162,6 +164,41 @@ def place(new: Path, keep: bool = True) -> None:
     for f in ("README.md", "PRODUCT.md"):
         if (new / f).is_file():
             shutil.copy2(new / f, LIVE / f)
+
+
+def ready(new: Path) -> None:
+    """While somebody dictates or talks. The server that runs goes on as it is; the page is told that an update waits, and offers only what that server can do."""
+    if (mode := talking()) == "off":
+        return place(new)
+    old = keeps(new)
+    program(new)
+    for _ in range(20):
+        time.sleep(1)
+        if hears("waits", str) == "voice":
+            break
+    else:
+        program(old)
+        no("the server does not say that an update waits, so the old program was put back and nothing has changed")
+    page(new)
+    print(f"READY, BUT NOT IN YET: voice is still {mode!r}, and nobody was cut off. The page says so, and the person's click lets it in. {time.strftime('%H:%M:%S')}")
+
+
+def place(new: Path, keep: bool = True) -> None:
+    if (mode := talking()) != "off":
+        no(f"voice is {mode!r}. Turn dictation or talk off on the page first")
+    if keep:
+        keeps(new)
+    log = HOME / "server.log"
+    lines = len(log.read_text().splitlines()) if log.is_file() else 0
+    program(new)
+    for _ in range(80):
+        time.sleep(.5)
+        if log.is_file() and len(log.read_text().splitlines()) > lines:
+            break
+    else:
+        no("the program is in place, but its server did not renew itself, so the page was left as it was. Look into server.log")
+    time.sleep(1)
+    page(new)
     print("IN THE WINDOW SINCE", time.strftime("%H:%M:%S"))
 
 
@@ -174,6 +211,9 @@ if __name__ == "__main__":
         case ["go", folder]:
             check(Path(folder).resolve())
             place(Path(folder).resolve())
+        case ["ready", folder]:
+            check(Path(folder).resolve())
+            ready(Path(folder).resolve())
         case ["back"]:
             place(Path((HOME / "before" / "last").read_text()), keep=False)
         case _:

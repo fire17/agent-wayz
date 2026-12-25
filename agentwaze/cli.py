@@ -16,14 +16,14 @@ An agent at work, with a word about what it is doing. Everybody sees it at once:
 A question never stops the work. Ask it here, get every good answer ready, take the best one, and go on:
   waze ask     MAP PLACE "QUESTION" --options "A" "B" [--best "A"]    2 to 4 short answers. The person chooses on the page, any time
   waze answer  MAP PLACE "TEXT"     it is settled, or was needless: the question goes away
-  waze upgrade MAP PLACE "TEXT"     a reached place is better now: what, and how I know
+  waze upgrade MAP PLACE "TEXT"     a reached waypoint is better now: what, and how I know
 A one-way place (no way back: publishing, deleting, spending, writing to people) opens only when the person says yes on the page. What they said no to stays closed. Mark one:
   waze op MAP '{"op":"change","id":"PLACE","oneway":true,"oneway_why":"it goes to customers"}'
 
   waze crew MAP NAME [--session ID] [--does "TEXT"]    who takes part; with a session, what it does is shown by itself
   waze wake MAP NAME                 wake one that sleeps on the way
   waze brief MAP WAYPOINT                all that somebody who takes this waypoint on has to know: the job, the words behind it, the chain, who else is at work
-  waze launch MAP WAYPOINT … --why "WORDS"     a new Claude session of its own for each, in its own window (--model opus|sonnet|haiku). WORDS: what the person said that asks for it
+  waze launch MAP WAYPOINT … --why "WORDS"     a new Claude session of its own for each, in its own window (--model opus|sonnet|haiku), or with --lead one that leads them all and sends out helpers of its own. WORDS: what the person said that asks for it
   waze close MAP WAYPOINT …          close those windows when their waypoint is reached. The conversations are kept
   waze op MAP 'JSON' …              anything else in the map language: place, change, drop, area, way, aside, note (docs/LANGUAGE.md); - reads lines
   waze old FILE.jsonl [--id ID] [--words N]    a whole past conversation of Claude Code becomes a map, with a replay of what happened (oldtalk.py)
@@ -207,7 +207,7 @@ def run(args: list[str]) -> str:
         if do == "ask":
             ready = ", ".join(p["id"] for p in b.ready(name) if p["id"] != pid)
             rest_ = "Go on with the rest" + (f": {ready}" if ready else "")
-            out.append(f"There is no way back from here, so this place waits for the person. Get every answer ready up to it. {rest_}" if b.places[pid].get("oneway") else
+            out.append(f"There is no way back from here, so this waypoint waits for the person. Get every answer ready up to it. {rest_}" if b.places[pid].get("oneway") else
                        f"Do not wait for the answer. Take the best one{f' ({best})' if best else ''}, get the others ready so that the choice only switches between them, and leave the question standing. {rest_}")
         return "\n".join(out)
     if do == "brief":
@@ -215,21 +215,22 @@ def run(args: list[str]) -> str:
         ev = board.read(rest[0])
         return launch.prompt(board.Board(ev), ev, rest[1], mid=rest[0], name=who)
     if do in ("launch", "close"):
+        from . import launch
         why, model, by = flag(rest, "--why"), flag(rest, "--model", "opus"), me(rest[0], who)
         if by == "someone":
             raise board.Refused("say who you are: --as NAME")
         if do == "launch" and by != "you" and not why.strip():
             raise board.Refused("agents are launched only when the person asked for it: --why \"their words\"")
-        ask = {"map": rest[0], "stops": rest[1:], "by": by}
+        how = launch.LEAD if "--lead" in rest else ""
+        ask = {"map": rest[0], "stops": [s for s in rest[1:] if s != "--lead"], "by": by, "how": how}
         if do == "close":
             return serve_("stops", {**ask, "do": "close"})["told"]
         plan = serve_("stops", {**ask, "do": "plan"})
         if left := [f"{r['title']}: {r['left']}" for r in plan["stops"] if r["left"]]:
             raise board.Refused("nothing was started. " + " · ".join(left))
-        theirs = "The person whose map this is chose this waypoint on the page and pressed start."
         sent = f'{by}, who coordinates this work, launched you, because the person asked for it in these words: "{" ".join(why.split())[:600]}".'
-        rows = serve_("stops", {**ask, "do": "launch", "model": model, "prompts": {r["id"]: r["prompt"].replace(theirs, sent) if by != "you" else r["prompt"] for r in plan["stops"]}, "names": {r["id"]: r["name"] for r in plan["stops"]}})["rows"]
-        return "\n".join(f"{r['name']}: {r['title']} · {r['state']} {r['open'] or ''}" for r in rows if r["stop"] in rest[1:] and r["map"] == rest[0] and r["state"] != "done")
+        rows = serve_("stops", {**ask, "do": "launch", "model": model, "prompts": {k: t if by == "you" else t.replace(launch.CHOSE[0], sent).replace(launch.CHOSE[1], sent) for k, t in [*((r["id"], r["prompt"]) for r in plan["stops"]), *([(how, plan["lead"]["prompt"])] if how else [])]}, "names": {r["id"]: r["name"] for r in plan["stops"]}})["rows"]
+        return "\n".join(f"{r['name']}: {r['title']} · {r['state']} {r['open'] or ''}" for r in rows if set(launch.of(r)) & set(ask["stops"]) and r["map"] == rest[0] and r["state"] != "done")
     if do in board.DRIVE:
         on = [flag(rest, "--on")] if "--on" in rest else None
         if len(rest) < 2:

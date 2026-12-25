@@ -228,14 +228,14 @@ def judge(b: board.Board, name: str, state: str, now: float, lean: dict | None =
     if state == "needs":
         return {"is": "needs", "text": "It has a question for you, in its own window.", "on": []}
     if state == "gone":
-        return {"is": "gone", "text": "Its session is closed." + (f" {n} place{'s' * (n != 1)} left for it." if n else ""), "on": []}
+        return {"is": "gone", "text": "Its session is closed." + (f" {n} waypoint{'z' * (n != 1)} left for it." if n else ""), "on": []}
     if stuck := jams(b, name):
         more = f" And {len(stuck) - 1} more." if len(stuck) > 1 else ""
         return {"is": "jams", "text": f'A question holds the road without need: {board.short(stuck[0]["question"]["text"], 200)}{more}', "on": [p["id"] for p in stuck]}
     if lean:                                                     # only what it sent out works (push.leaning)
         return lean
     if n:
-        return {"is": "sleeps", "text": f"{n} place{'s' * (n != 1)} to go.", "on": []}
+        return {"is": "sleeps", "text": f"{n} waypoint{'z' * (n != 1)} to go.", "on": []}
     if left["held"]:
         gate = next((t for p, t, on in left["held"] if p.get("oneway") and not on and p["state"] != "waiting"), "")       # what the person can do something about goes first
         said = gate or next((t for _, t, _ in left["held"] if t), "")

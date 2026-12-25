@@ -237,7 +237,7 @@ def test_a_step_that_is_dropped_and_placed_again_keeps_its_gate(again):
 @pytest.mark.parametrize("oneway", [True, False])
 def test_a_no_outlives_everything_but_the_person(again, oneway):
     m = road(do="Put it online", oneway=oneway); person(m, {"op": "no", "id": "pub", "text": "never"}); pid = again["id"]
-    refused("only the person takes it off", m, {"op": "drop", "id": "pub"}); refused("place of its own", m, {"op": "change", "id": "pub", "title": "Write the docs"})
+    refused("only the person takes it off", m, {"op": "drop", "id": "pub"}); refused("waypoint of its own", m, {"op": "change", "id": "pub", "title": "Write the docs"})
     board.put(m, "surveyor", [{"op": "drop", "id": "pub"}, {"op": "place", "who": "lab", "id": "pub2", "title": "Publish"}], strict=False); assert now_(m).places["pub"]["no"] == now_(m).places["pub2"]["no"] == "never"       # nor a new plan of the model
     person(m, {"op": "drop", "id": "pub"}, {"op": "drop", "id": "pub2"}); board.put(m, "smith", [{"op": "place", "who": "lab", **again}]); assert now_(m).places[pid]["no"] == board.read(m)[-1]["o"]["no"] == "never"
     for op in ("drive", "step", "arrive"): refused("said no", m, {"op": op, "id": pid, "text": "x"})

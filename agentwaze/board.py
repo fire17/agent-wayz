@@ -18,7 +18,7 @@ from . import phrases
 
 HOME = Path(os.environ.get("AGENTWAZE_HOME") or Path.home() / ".agentwaze")
 YOU = "you"                                          # the person
-NAMES = (YOU, "user", "the user", "your user", "the person", "watch", "watchman", "marshal", "courier", "scout", "surveyor")      # the person's and the guides': no agent has one of these
+NAMES = (YOU, "user", "the user", "your user", "the person", "watch", "watchman", "marshal", "courier", "scout", "surveyor", "+lead")      # the person's, the guides', and the word for a new lead (launch.py): no agent has one of these
 DRAW = ("said", "map", "newmap", "area", "place", "change", "drop", "way", "aside", "crew", "note")
 DRIVE = ("drive", "step", "wait", "arrive", "block", "back")
 ASK = ("ask", "answer", "yes", "no", "upgrade", "take")      # questions, roads without a way back, and what became better afterwards
@@ -454,7 +454,7 @@ class Board:
                 raise Refused("this step is not the one that was shown: it was changed since. Read it once more, then decide")
         if op == "ask":
             if q := p.get("question"):
-                raise Refused(f'a question is open there already: {quoted(q["text"])}. One at a time: settle that one first (waze answer MAP {pid} "…"), or ask at another place')
+                raise Refused(f'a question is open there already: {quoted(q["text"])}. One at a time: settle that one first (waze answer MAP {pid} "…"), or ask at another waypoint')
             o["options"] = list(dict.fromkeys(line_of(a, "an answer to choose from", OPTION) for a in (o.get("options") if isinstance(o.get("options"), list) else []) if str(a).strip()))
             if not o.get("text") or not 2 <= len(o["options"]) <= 4:
                 raise Refused("a question needs its text and 2 to 4 short answers to choose from, so that the good ones can be prepared before the choice")
@@ -466,7 +466,7 @@ class Board:
             if o.get("way") not in roads:
                 raise Refused(f"there is no such road to {pid}. There are: {', '.join(roads) or 'none'}")
             if self.places[pid]["state"] == "arrived":
-                raise Refused("this place is reached already, so there is no road left to choose")
+                raise Refused("this waypoint is reached already, so there is no road left to choose")
         if op == "answer":
             q, asked = p.get("question"), o.pop("asked", None)
             if not q:
@@ -474,7 +474,7 @@ class Board:
             if person and len(p["asked"]) > 1 if asked is None else str(asked).strip() != q["text"]:
                 raise Refused(f'another question stands there now: {quoted(q["text"])}. Nothing was answered. Read it, then choose')
         if op == "upgrade" and p["state"] != "arrived":
-            raise Refused(f'"{p["title"]}" is not reached yet. An upgrade is something better at a place that is')
+            raise Refused(f'"{p["title"]}" is not reached yet. An upgrade is something better at a waypoint that is')
         if op == "wait" and "on" in o:
             o["on"] = [str(d) for d in (o["on"] if isinstance(o["on"], list) else [o["on"]]) if str(d) in self.places and str(d) != pid]
             if d := next((d for d in o["on"] if self.refused(d)), ""):
@@ -497,7 +497,7 @@ class Board:
             raise Refused(f'"{was.get("title") or o.get("title") or pid}" has no way back. Only the person can say otherwise, on the page')
         new = [k for k in READ if k in o and str(o[k]).strip() != str(was.get(k) or "").strip()] if was else []
         if was.get("no") and not person and set(new) & {"title", "do"}:
-            raise Refused(f'The person said no to "{was["title"]}", as it stands there. What is something else needs a place of its own')
+            raise Refused(f'The person said no to "{was["title"]}", as it stands there. What is something else needs a waypoint of its own')
         if was.get("yes") and (new or o.get("oneway") and not was.get("oneway")) or not was and self.past.get(pid, {}).get("yes"):
             o["yes"] = 0                                        # the yes was for what stood there before
         return {**o, **old}

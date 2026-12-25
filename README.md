@@ -13,7 +13,7 @@ Say or type what you want. A model turns it into a map: a destination, areas, an
 - **Questions block nobody.** A question stands beside the road with its answers. Agents take the best one and go on. Only a road without a way back waits for your yes.
 - **Nobody rests beside open road.** Guides notice a sleeper, a neglected waypoint, an agent that leans on its helpers. A gate runs whenever a launched agent wants to end its turn.
 - **Gears.** Set an agent from park to full, and the guides go by it.
-- **Launch agents from the map.** Choose waypointz, read and change each first prompt, pick a model for each, start real sessions in their own windows, and close them when they are done.
+- **Launch agents from the map.** Choose waypointz, read and change each first prompt, pick a model for each, start real sessions in their own windows, or one lead that sends out helpers of its own, and close them when they are done.
 - **History.** One project over many sessions on one timeline, the imagined road beside the one really driven, and any past conversation as a map you can play from the beginning.
 - **Costs.** What every waypoint took, and cheaper ways, with evidence.
 - **Seven themes**, and a skill to make more.

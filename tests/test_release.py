@@ -29,3 +29,15 @@ def test_it_goes_in_and_back(two, monkeypatch):
     live, new, home = two; monkeypatch.setattr(release, "talking", lambda: "off"); monkeypatch.setattr(release.time, "sleep", lambda s: (home / "server.log").open("a").write("http://x\n"))
     release.place(new); assert (live / "agentwaze/page/app.js").read_text() == (live / "agentwaze/a.py").read_text() == "new" and (live / release.SHARED).read_text() == "old"
     release.place(Path((home / "before/last").read_text()), keep=False); assert (live / "agentwaze/page/app.js").read_text() == (live / "agentwaze/a.py").read_text() == "old"
+
+def test_while_somebody_talks_it_lies_ready_and_is_not_called_in(two, monkeypatch, capsys):
+    live, new, home = two; monkeypatch.setattr(release, "hears", lambda name, kind: {"mode": "talk"} if name == "voice" else "voice"); release.ready(new); said = capsys.readouterr().out
+    assert (live / "agentwaze/page/app.js").read_text() == (live / "agentwaze/a.py").read_text() == "new" and "NOT IN YET" in said and "IN THE WINDOW" not in said and (Path((home / "before/last").read_text()) / "agentwaze/a.py").read_text() == "old"
+
+def test_a_server_that_does_not_know_that_something_waits_keeps_the_old_one(two, monkeypatch):
+    monkeypatch.setattr(release, "hears", lambda name, kind: {"mode": "talk"} if name == "voice" else "")
+    with pytest.raises(SystemExit, match="nothing has changed"): release.ready(two[1])
+    assert (two[0] / "agentwaze/a.py").read_text() == (two[0] / "agentwaze/page/app.js").read_text() == "old"
+
+def test_with_voice_off_ready_is_the_same_as_go(two, monkeypatch, capsys):
+    monkeypatch.setattr(release, "talking", lambda: "off"); monkeypatch.setattr(release.time, "sleep", lambda s: (two[2] / "server.log").open("a").write("http://x\n")); release.ready(two[1]); assert "IN THE WINDOW" in capsys.readouterr().out

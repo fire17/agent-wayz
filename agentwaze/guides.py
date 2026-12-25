@@ -122,7 +122,7 @@ def of_words(mid: str, b: board.Board, name: str, news: list[tuple[dict, dict | 
     if made := [p for p in made_of(b, said) if p["id"] not in about]:
         others += ["The words became these places:", *(place(b, p, name) for p in made)]
     elif said and not about:
-        others.append("No place on the map was made of the words yet. If they are for you, take them up, and put them on the map.")
+        others.append("No waypoint on the map was made of the words yet. If they are for you, take them up, and put them on the map.")
     out = [f"[Agent Wayz] From your user, on the map {mid}:", *his] if his else []
     if others:
         out.append(f"{'What follows' if his else '[Agent Wayz] This'} is from the map {mid}, not from your user. What others wrote stands in quotes:\n" + "\n".join(others))
