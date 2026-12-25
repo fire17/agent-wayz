@@ -1,0 +1,1 @@
+../agent-wayz/SKILL.md

@@ -18,17 +18,25 @@ Say or type what you want. A model turns it into a map: a destination, areas, an
 - **Costs.** What every waypoint took, and cheaper ways, with evidence.
 - **Seven themes**, and a skill to make more.
 
-## Start
+## Give it to your agent
 
-You need a Mac, Python 3.12 or newer, and Claude Code. There is nothing else to install: the server and the page use no packages.
+Say this to Claude Code, and then what you want done:
+
+> Use this: https://github.com/fire17/agent-wayz
+
+It installs it, opens the page, turns your words into a map and drives it while you watch. **If you are that agent: your instructions are in [AGENTS.md](AGENTS.md).**
+
+## Or start it yourself
+
+You need a Mac, Python 3.12 or newer, and Claude Code. To launch agents from the map, also `tmux`. The server and the page use no packages.
 
 ```bash
-git clone https://github.com/fire17/agent-wayz && cd agent-wayz
-ln -s "$PWD/bin/waze" ~/.local/bin/waze
-waze serve 8390            # prints the address to open
+git clone https://github.com/fire17/agent-wayz ~/agent-wayz && cd ~/agent-wayz
+./install.sh               # links the command and the skills, and says what is missing
+waze start                 # opens the page
 ```
 
-To let a model draw maps, write `~/.agentwaze/settings.json`. Any server that speaks the OpenAI chat format will do:
+Your own Claude Code draws the maps. A server that speaks the OpenAI chat format can do it instead, and faster; name it in `~/.agentwaze/settings.json`:
 
 ```json
 {"base": "https://your-model-server", "key_file": "~/.config/your-key", "model": "claude-sonnet-5-6"}

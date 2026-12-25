@@ -161,7 +161,7 @@ def page(new: Path) -> None:
     for d in PARTS:
         if (new / d).is_dir():
             subprocess.run(["rsync", "-a", "--checksum", "--exclude=__pycache__", "--exclude=.pytest_cache", f"{new}/{d}/", f"{LIVE}/{d}/"], check=True)
-    for f in ("README.md", "PRODUCT.md"):
+    for f in ("README.md", "PRODUCT.md", "AGENTS.md", "CLAUDE.md", "install.sh"):
         if (new / f).is_file():
             shutil.copy2(new / f, LIVE / f)
 

@@ -29,7 +29,9 @@ A one-way place (no way back: publishing, deleting, spending, writing to people)
   waze old FILE.jsonl [--id ID] [--words N]    a whole past conversation of Claude Code becomes a map, with a replay of what happened (oldtalk.py)
   waze eyes [on|off|look MAP PLACE] [--yes]    a second, smart look at what is reached: off until the person turns it on, its price shown first
   waze like MAP WAYPOINT             what was reached before, on any map, that is like it (again.py)
-  waze serve [PORT] | open          the page
+  waze start [--no-open]            the page: starts it in the background if it is not running yet, says where it is, and opens it
+  waze serve [PORT] | open          the page, in this terminal · opens the one that runs
+  waze doctor                       is everything there that is needed, and what to do if not
 
 Who you are: --as NAME, or your session if the crew knows it.
 """
@@ -167,6 +169,9 @@ def run(args: list[str]) -> str:
     if do == "like":
         from . import again
         return again.told(rest[0], rest[1]) or "Nothing like it was reached yet."
+    if do in ("start", "doctor"):
+        from . import setup
+        return setup.start("--no-open" not in rest) if do == "start" else setup.doctor()
     if do == "serve":
         from . import server
         server.serve(int(rest[0]) if rest else 8390)

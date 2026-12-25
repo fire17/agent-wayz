@@ -453,7 +453,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 def serve(port: int = 8390) -> None:
     global APP
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    try:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    except OSError:
+        raise board.Refused(f"something else is on port {port} already. waze start finds a free one, or the page that is open already") from None
     server.daemon_threads = True
     if not os.environ.get("WAZE_PAGE"):
         threading.Thread(target=renew, daemon=True).start()

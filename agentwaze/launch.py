@@ -509,6 +509,8 @@ class Line:
             raise board.Refused("nobody works on this map in a folder that Claude Code knows, so a new session would hang on a question there. Open one session on this map first")
         if folder and folder not in places:
             raise board.Refused("this folder is not one of those that were offered")
+        if not os.environ.get("WAZE_TMUX") and not shutil.which("tmux"):
+            raise board.Refused("tmux is not on this Mac, and every new agent gets a window of its own in it. Install it (brew install tmux), then try again")
         argv, env = program()
         if os.environ.get("AGENTWAZE_HOME"):
             env = {**env, "AGENTWAZE_HOME": os.environ["AGENTWAZE_HOME"]}

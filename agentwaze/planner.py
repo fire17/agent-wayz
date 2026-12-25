@@ -1,7 +1,12 @@
 """Words become a map. A model writes the map language line by line, and every line is on the map the moment it is written."""
 from __future__ import annotations
 
+import contextlib
 import json
+import os
+import shutil
+import subprocess
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -48,7 +53,13 @@ def settings() -> dict:
 
 def stream(messages: list[dict], model: str | None = None, usage: dict | None = None, effort: str | None = None):
     """Operations, as the model writes them."""
-    s = settings()
+    try:
+        s = settings()
+    except Off:
+        s = {}
+    if not s.get("base"):                                         # nobody set up a server for it: then Claude Code does it, which is here anyway
+        yield from claude(messages, model or s.get("model"), usage, effort or s.get("effort", "low"))
+        return
     key = Path(s["key_file"]).expanduser().read_text().strip()
     body = {"model": model or s.get("model", "claude-sonnet-5-6"), "messages": messages, "max_tokens": 16000, "stream": True, "reasoning_effort": effort or s.get("effort", "low")}
     if usage is not None:                                         # the tokens counted go into it, when the server tells them
@@ -76,6 +87,55 @@ def stream(messages: list[dict], model: str | None = None, usage: dict | None = 
         raise Off(f"the model cannot be reached ({type(why).__name__})") from None
     if o := _op(buf):
         yield o
+
+
+def program() -> str:
+    """Claude Code on this Mac, also when the server was started with a short PATH."""
+    known = (Path.home() / ".local/bin/claude", Path("/opt/homebrew/bin/claude"), Path("/usr/local/bin/claude"), Path.home() / ".bun/bin/claude")
+    return os.environ.get("WAZE_CLAUDE") or shutil.which("claude") or next((str(p) for p in known if os.access(p, os.X_OK)), "")
+
+
+def claude(messages: list[dict], model: str | None, usage: dict | None, effort: str):
+    """The same through Claude Code, as the person is signed in to it. It gets no tools, none of the person's hooks, skills or servers, and keeps no record: it only writes the lines."""
+    from . import launch
+    if not (exe := program()):
+        raise Off(f"no model can be reached: Claude Code is not on this Mac, and {board.HOME / 'settings.json'} names no other (base, key_file, model)")
+    system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
+    ask = "\n\n".join(m["content"] if m["role"] == "user" else f"You answered:\n{m['content']}" for m in messages if m["role"] != "system")
+    argv = [exe, "-p", "--safe-mode", "--model", model or "sonnet", "--effort", effort, "--tools", "", "--no-session-persistence", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--system-prompt", system]
+    board.HOME.mkdir(parents=True, exist_ok=True)
+    try:
+        p = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", cwd=board.HOME, env=launch.clean(os.environ))
+    except OSError as why:
+        raise Off(f"Claude Code could not be started ({why.strerror})") from None
+    late = threading.Timer(300, p.kill)
+    late.start()
+    buf, end = "", None
+    try:
+        with contextlib.suppress(OSError):
+            p.stdin.write(ask)
+            p.stdin.close()
+        for line in p.stdout:
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue
+            if d.get("type") == "result":
+                end = d
+            elif d.get("type") == "stream_event" and (d.get("event") or {}).get("type") == "content_block_delta":
+                *whole, buf = (buf + ((d["event"].get("delta") or {}).get("text") or "")).split("\n")
+                yield from filter(None, map(_op, whole))
+        if o := _op(buf):
+            yield o
+        if end is None or end.get("is_error"):
+            raise Off("Claude Code gave no answer" + (f": {board.short(str(end.get('result') or ''), 160)}" if end else ". Is it signed in? Open claude once in a terminal"))
+        if usage is not None and (u := end.get("usage")):
+            usage.update(prompt_tokens=sum(u.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")), completion_tokens=u.get("output_tokens") or 0)
+    finally:                                                      # also when nobody wants the rest of it
+        late.cancel()
+        if p.poll() is None:
+            p.kill()
+        p.wait()
 
 
 def _op(line: str) -> dict | None:
