@@ -51,6 +51,7 @@ def when(stamp: str) -> float:
 
 def words_of(d: dict) -> str | None:
     """The text a person typed in this line of a record, exactly; None when the line is not the person's."""
+    d = watch.typed(d)
     if d.get("type") != "user" or d.get("isSidechain") or d.get("isMeta") or d.get("isCompactSummary"):
         return None
     origin = (d.get("origin") or {}).get("kind")
@@ -77,7 +78,7 @@ def first_sentence(text: str) -> str:
 
 
 def pictures_of(d: dict) -> int:
-    c = d.get("message", {}).get("content")
+    c = watch.typed(d).get("message", {}).get("content")
     return sum(b.get("type") == "image" for b in c) if isinstance(c, list) else 0
 
 

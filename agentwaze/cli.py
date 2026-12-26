@@ -195,9 +195,10 @@ def run(args: list[str]) -> str:
                     if status != "Paused":
                         with board.alone("start"):
                             status += " · " + follow.setup.start(False).splitlines()[0]
-                    return "\n".join([status, follow.report(mid), *heard(mid, name, 0)])
+                    return "\n".join([status, follow.report(mid), *heard(mid, name, 0), *follow.loose(mid)])
                 if args[0] in (*board.DRIVE, "ask", "answer", "upgrade", "op", "brief", mid):
-                    return command(args, name)
+                    said = command(args, name)
+                    return said if args[0] == "brief" else "\n".join([said, *follow.loose(mid)])
                 raise board.Refused("this local conversation accepts sync, pause, update MAP -, and waypoint operations")
         if args[0] in ("sync", "pause", "update", "reroute", "phrases"):
             raise board.Refused("expected an existing followed map ID. Use waze follow")

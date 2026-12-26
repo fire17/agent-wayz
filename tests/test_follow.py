@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from agentwaze import board, cli, conversation, follow, setup
+from agentwaze import board, cli, conversation, follow, guides, oldtalk, setup
 
 SID = "119e05e0-65c1-4ab9-a682-40b8c3c6f021"
 OTHER = "220e05e0-65c1-4ab9-a682-40b8c3c6f021"
@@ -271,3 +271,36 @@ def test_activity_can_precede_the_first_words():
         const app = { hot: new Set(), playing: true }, $ = () => ({matches: () => false});
         paintWords({t: 0, story: {count: () => 0, messages: [], chapter: () => null, ops: []}});
     """], check=True)
+
+
+def queued(key, prompt, kind="human", mode="prompt", **extra):
+    """As Claude Code keeps what comes in while the agent is at work (seen in 2.1.209 and 2.1.357)."""
+    return row("attachment", uuid=key, sessionId=SID, attachment=dict(type="queued_command", prompt=prompt, commandMode=mode, origin=dict(kind=kind), timestamp=AT)) | extra
+
+
+def test_what_is_typed_in_the_middle_of_the_work_is_not_lost(trial):
+    """A real agent on 26 December took such a change in and built it, and the words of the person never came onto its map."""
+    f = trial()
+    append(f, claude("a", "Build a repair board."), row("queue-operation", operation="enqueue", content="Mo is leaving us. Print the list for tomorrow.", sessionId=SID),
+           queued("b", "Mo is leaving us. Print the list for tomorrow."), queued("b", "Mo is leaving us. Print the list for tomorrow."),
+           queued("c", "<task-notification>PRIVATE", "task-notification", "task-notification"), queued("d", "PRIVATE", "peer"), queued("e", "PRIVATE", sessionId=OTHER), queued("f", [{"type": "text", "text": "And a picture."}]))
+    mid = start()
+    assert content(mid, "message") == ["Build a repair board.", "Mo is leaving us. Print the list for tomorrow.", "And a picture."] and "PRIVATE" not in str(events(mid)) and not board.Board(events(mid)).missing()
+
+
+def test_a_wait_called_out_in_the_middle_of_the_work_is_heard(trial):
+    lines = lambda *rows: [json.dumps(r).encode() for r in rows]
+    assert guides.last_word(lines(claude("a", "Go on."), queued("b", "Wait, don't do anything")))[1] and not guides.last_word(lines(claude("a", "Go on."), queued("b", "Wait, stop", "peer")))[1]
+
+
+def test_old_talk_has_it_too(trial):
+    f = trial(); append(f, claude("a", "First."), queued("b", "In between.")); assert [w["text"] for w in oldtalk.read(f)["words"]] == ["First.", "In between."]
+
+
+def test_a_draft_that_nobody_sorted_in_is_named_until_it_is(trial):
+    f = trial(); append(f, claude("a", "Nobody works on Mondays."), claude("b", "## Take in a repair\nName and bike.\n## Work out the day\nUse the rules.")); mid = start()
+    ids = {p["title"]: p["id"] for p in board.Board(events(mid)).places.values()}; old, day = ids["Nobody works on Mondays."], ids["Work out the day"]
+    said = cli.run(["drive", mid, ids["Take in a repair"], "Building the form"]); assert "Not sorted in yet" in said and old in said and day in said and ids["Take in a repair"] + " " not in said.split("Not sorted in yet")[1]
+    cli.run(["reroute", mid, old, day, "Work out the day, never a Monday"]); said = cli.run(["arrive", mid, ids["Take in a repair"], "The form takes both"]); assert "Not sorted in yet" not in said
+    append(f, claude("c", "Thanks.")); said = cli.run(["sync", mid]); line = said.split("If it asks for nothing: ")[1].split("\n")[0]; import shlex; cli.run(shlex.split(line)[1:])
+    b = board.Board(events(mid)); assert not b.missing() and "Not sorted in yet" not in cli.run(["sync", mid]) and sorted(b.places[day]["said"])[0] == 1

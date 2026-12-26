@@ -469,10 +469,11 @@ def last_word(rows: list[bytes]) -> tuple[float, bool]:
     """When the person last said something in a window, and whether that was to interrupt, or to wait. Letters, results and notices are not the person, and a command typed there
     (/model, !ls) is not a word to the agent."""
     for line in reversed(rows):
-        if b'"user"' not in line:
+        if b'"user"' not in line and b'"queued_command"' not in line:
             continue
         try:
             d = json.loads(line)
+            d = watch.typed(d) if isinstance(d, dict) else d
         except ValueError:
             continue
         if not isinstance(d, dict) or d.get("type") != "user" or d.get("isSidechain") or d.get("isMeta") or d.get("isCompactSummary"):

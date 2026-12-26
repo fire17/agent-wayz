@@ -195,6 +195,19 @@ def report(mid):
     return "\n".join(status)
 
 
+def loose(mid):
+    """Drafts that nobody has looked at yet, with the exact way to sort each one in. Said after every report, because what is forgotten here stays open for good."""
+    ev = board.read(mid)
+    b, seen = board.Board(ev), {e["o"].get("id") for e in ev if e["o"]["op"] not in ("place", "note")}
+    left = [p for p in b.places.values() if p.get("draft") and p["state"] == "open" and p["id"] not in seen]
+    if not left:
+        return []
+    p = left[0]
+    return [f"Not sorted in yet, still as it was said: {', '.join(q['id'] + ' ' + board.quoted(board.short(q['title'], 60)) for q in left[:5])}{f' and {len(left) - 5} more' if len(left) > 5 else ''}. "
+            f"If it says how something is to be done, put it with the waypoint it is about: waze reroute {mid} {p['id']} WAYPOINT \"TITLE\". If it is work of its own, give it a name and drive it. "
+            f"If it asks for nothing: waze op {mid} '{json.dumps(dict(op='aside', at=p['said'], why='background'))}' '{json.dumps(dict(op='drop', id=p['id']))}'"]
+
+
 @contextlib.contextmanager
 def scoped(mid: str):
     old = board.HOME

@@ -81,6 +81,7 @@ def action(name):
 
 
 def claude(d: dict, sid: str):
+    d = watch.typed(d)
     if d.get("type") not in ("user", "assistant") or any(d.get(k) for k in
             ("isMeta", "isCompactSummary", "isSidechain", "isApiErrorMessage", "agentId")):
         return

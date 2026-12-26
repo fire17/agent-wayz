@@ -89,6 +89,14 @@ class Watch:
         return "", False
 
 
+def typed(d: dict) -> dict:
+    """What the person typed while the agent was at work is kept as an attachment, not as a message. Here it becomes a message like the others. What agents and programs sent that way stays as it is."""
+    a = d.get("attachment") if d.get("type") == "attachment" else None
+    if not isinstance(a, dict) or a.get("type") != "queued_command" or a.get("commandMode", "prompt") != "prompt" or a.get("isMeta") or not isinstance(o := a.get("origin"), dict) or o.get("kind") != "human":
+        return d
+    return {**d, "type": "user", "origin": o, "promptSource": "queued", "message": {"role": "user", "content": a.get("prompt")}}
+
+
 def stamp(iso: str) -> float:
     from datetime import datetime
     try:
