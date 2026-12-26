@@ -404,7 +404,7 @@ if (window.LIVE) {
       if (d.lying) picks.lying = d.lying;
       if (d.can?.includes('follow')) {
         document.body.classList.add('following');
-        $('#say').placeholder = 'Add a change for the agent to read at its next check-in';
+        $('#say').placeholder = 'Add a change. The agent gets it';
         $('#send').textContent = 'Add to map';
       }
       if (d.can || d.ready || 'waits' in d) hearServer(d);

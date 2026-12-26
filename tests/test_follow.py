@@ -304,3 +304,47 @@ def test_a_draft_that_nobody_sorted_in_is_named_until_it_is(trial):
     cli.run(["reroute", mid, old, day, "Work out the day, never a Monday"]); said = cli.run(["arrive", mid, ids["Take in a repair"], "The form takes both"]); assert "Not sorted in yet" not in said
     append(f, claude("c", "Thanks.")); said = cli.run(["sync", mid]); line = said.split("If it asks for nothing: ")[1].split("\n")[0]; import shlex; cli.run(shlex.split(line)[1:])
     b = board.Board(events(mid)); assert not b.missing() and "Not sorted in yet" not in cli.run(["sync", mid]) and sorted(b.places[day]["said"])[0] == 1
+
+
+class Agent:
+    """A session that takes letters."""
+    def __init__(self, door="/a.sock"): self.is_, self.got, self.door = ("works", 0.0), [], door
+    def row(self, sid): return {"messagingSocketPath": self.door} if self.door else {}
+    def state(self, sid): assert sid == SID; return self.is_
+    def tell(self, sid, text): self.got.append(text)
+
+
+def test_what_is_written_on_the_page_is_brought_at_once_and_once(trial):
+    f = trial(); append(f, claude("a", "## Build the form\nWith a name.")); mid = start(); a = Agent()
+    with follow.scoped(mid):
+        follow.mind(a, 100); assert not a.got                                                         # at work, and nothing new
+        follow.update(mid, "Make it blue, please.", page=True); follow.mind(a, 101); follow.mind(a, 102); assert len(a.got) == 1 and '"Make it blue, please."' in a.got[0] and "no permission" in a.got[0]
+
+
+def test_who_rests_beside_something_open_is_told_once_and_never_in_circles(trial):
+    f = trial(); append(f, claude("a", "Never on a Monday."), claude("b", "## Build the form\nWith a name.\n## Test it\nWith three cases.")); mid = start(); a = Agent(); ids = {p["title"]: p["id"] for p in board.Board(events(mid)).places.values()}
+    with follow.scoped(mid):
+        a.is_ = ("rests", 100.0); follow.mind(a, 110); assert not a.got; [follow.mind(a, t) for t in range(121, 4000, 60)]; assert len(a.got) == 1 and all(i in a.got[0] for i in ids.values()) and "how you saw" in a.got[0]
+        board.put(mid, "claude", [{"op": "arrive", "id": ids["Build the form"], "text": "there"}]); [follow.mind(a, t) for t in range(5000, 9000, 60)]; assert len(a.got) == 2 and ids["Build the form"] not in a.got[1]
+        board.put(mid, "claude", [{"op": "arrive", "id": ids["Test it"], "text": "there"}]); [follow.mind(a, t) for t in range(9000, 12000, 60)]; assert len(a.got) == 2          # twice for one message is enough
+    append(f, claude("c", "## Print it too\nOn one page.")); cli.run(["sync", mid])
+    with follow.scoped(mid): [follow.mind(a, t) for t in range(12000, 15000, 60)]; assert len(a.got) == 3
+
+
+def test_nobody_is_written_to_who_waits_was_refused_or_is_paused(trial):
+    f = trial(); append(f, claude("a", "## Publish it\nTo everybody.")); mid = start(); a = Agent(); a.is_ = ("rests", 0.0); [p] = board.Board(events(mid)).places
+    with follow.scoped(mid):
+        board.put(mid, "claude", [{"op": "change", "id": p, "oneway": True, "oneway_why": "it goes out"}]); follow.mind(a, 500); assert not a.got                 # it waits for the person's yes, not for the agent
+    cli.run(["pause", mid])
+    with follow.scoped(mid): follow.mind(a, 900); assert not a.got
+
+
+def test_an_older_claude_code_takes_no_letters_and_nothing_is_said_about_it(trial):
+    """2.1.209 opens no door for them. Every thirty seconds a line went into the log about it."""
+    f = trial(); append(f, claude("a", "## Build it\nWith a name.")); mid = start(); a = Agent(door=""); a.is_ = ("rests", 0.0)
+    with follow.scoped(mid): follow.update(mid, "Blue, please.", page=True); assert follow.mind(a, 500) == "" and not a.got
+
+
+def test_codex_gets_no_letters(trial):
+    f = trial("codex"); append(f, codex("user_message", "event_msg", message="Plan the return trip.")); mid = start(); a = Agent(); a.is_ = ("rests", 0.0)
+    with follow.scoped(mid): follow.mind(a, 500); assert not a.got

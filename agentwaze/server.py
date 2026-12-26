@@ -13,7 +13,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
-from . import board, costs, follow, guides, harness, history, launch, minds, planner, voice, watch, eyes
+from . import board, costs, crew, follow, guides, harness, history, launch, minds, planner, voice, watch, eyes
 
 PAGE = Path(os.environ.get("WAZE_PAGE") or Path(__file__).with_name("page"))
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".ttf": "font/ttf"}
@@ -108,7 +108,8 @@ class App:
         threading.Thread(target=self._follow if self.following else self._look, daemon=True).start()
 
     def _follow(self):
-        # No session discovery, planner, background guides or voice in this home.
+        # No session discovery, planner or voice in this home. Only the one agent is written to: what the person says on the page, and what it left open.
+        sessions, later = crew.Sessions(), 0.0
         while True:
             try:
                 self.tracking = follow.poll()
@@ -116,6 +117,12 @@ class App:
                 self.tracking = str(why)
             except Exception:
                 self.tracking = "Sync failed. Check waze sync and the transcript permissions."
+            if time.monotonic() >= later:
+                try:
+                    follow.mind(sessions)
+                except Exception as why:                         # it did not take the letter: a little later once more
+                    later = time.monotonic() + 30
+                    print(f"a letter to the agent: {type(why).__name__}: {why}", flush=True)
             time.sleep(1)
 
     def _look(self) -> None:

@@ -1,5 +1,7 @@
 # One conversation, one live map
 
+Everything here stays on this computer: the page listens on 127.0.0.1 only, and nothing is uploaded or sent.
+
 Give a coding agent the repository URL with the whole job, even midway through a chat. Ask it to use the tool. An agent that reads the README or AGENTS.md can attach from the original project with just the executable in the checkout.
 
     ~/agent-wayz/bin/waze follow
@@ -27,6 +29,22 @@ Followed maps have a separate server and private folder under ~/.agentwaze/follo
 Follow mode uses no external planner, other sessions, global history, agent launching or voice. It omits reasoning blocks, system and developer messages, raw tool inputs and ordinary results. It masks common credentials in visible text. Pattern matching can miss secrets or hide ordinary text. Keep confidential material out of tracked conversations and manual reports. Use manual mode with prefiltered text for sensitive jobs. The loopback page is for a trusted single-user machine. Other local processes can access it. Never forward the port, share the data folder or commit a transcript.
 
 Use the pause command to stop reading. The page remains available. Re-run follow in the same session to resume. Local data persists after uninstalling links.
+
+## Runs with real agents
+
+On 26 December 2026, each in an empty folder, with an ordinary conversation before the link, a long job, and a change in the middle of the work. Compared afterwards with the record, word for word.
+
+| Agent | What was said | What came of it |
+| --- | --- | --- |
+| Claude Code 2.1.209, Sonnet 5 | "Show me your work live with …: install it" | installed, mapped, built. A change typed in the middle was missing on the map: repaired since |
+| the same, skill installed | "Use this …" and the job | every message on the map, 27 of 27 phrases placed, 63 of 63 actions, nothing left open |
+| Claude Code 2.1.209, Opus 4.8, skill installed | "Use this …" and the job | every message on the map, 31 of 31 phrases placed, 42 of 42 actions |
+| Claude Code 2.1.357, Sonnet 5.6, skill installed | "Use this …" and a small job | auto mode held `waze follow` back, the agent did the job and named the line to type. Once it ran, a line written on the page woke the resting agent, which did it and marked it |
+| Not installed, only "Use this …" | | no map: the agent asks first, or takes the link for a library |
+
+## Letters to the agent
+
+In a recent Claude Code (seen in 2.1.357, not yet in 2.1.209), what is written on the page is brought into the conversation at once. An agent that rests beside something open gets one reminder, at most two for one message of yours; each costs a turn. Letters go only to the session of this map, over a socket on this computer, and give no permission for anything. `waze pause` ends them too. Codex takes no letters: there the agent reads the page at its check-ins.
 
 ## Reproduce the integration check
 

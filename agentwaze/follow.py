@@ -10,7 +10,7 @@ import shutil
 import time
 from pathlib import Path
 
-from . import board, conversation, setup
+from . import board, conversation, crew, setup
 
 BINDING = "follow.json"
 MAP = re.compile(r"own-[0-9a-f]{20}")
@@ -206,6 +206,42 @@ def loose(mid):
     return [f"Not sorted in yet, still as it was said: {', '.join(q['id'] + ' ' + board.quoted(board.short(q['title'], 60)) for q in left[:5])}{f' and {len(left) - 5} more' if len(left) > 5 else ''}. "
             f"If it says how something is to be done, put it with the waypoint it is about: waze reroute {mid} {p['id']} WAYPOINT \"TITLE\". If it is work of its own, give it a name and drive it. "
             f"If it asks for nothing: waze op {mid} '{json.dumps(dict(op='aside', at=p['said'], why='background'))}' '{json.dumps(dict(op='drop', id=p['id']))}'"]
+
+
+REST = 20                    # seconds at rest until what is still open is worth a word
+REMINDS = 2                  # at most so often for one message of the person: each letter costs the agent a turn
+
+
+def mind(sessions, now=None) -> str:
+    """Once a second, beside the reading. What the person writes on the page is brought to the agent at once, and an agent that rests beside something open is told, once.
+    Only for Claude Code, whose sessions take letters. A letter gives no permission for anything. Returns what was sent."""
+    now, state = now or time.time(), read()
+    if state["runtime"] != "claude" or state.get("paused"):
+        return ""
+    is_, since = sessions.state(state["sid"])
+    if is_ == "gone" or not (sessions.row(state["sid"]) or {}).get("messagingSocketPath"):       # closed, or a Claude Code that takes no letters yet: there the agent reads the page when it looks
+        return ""
+    mid, told = state["mid"], dict(state.get("told") or {})
+    ev = board.read(mid)
+    b = board.Board(ev)
+    new = [e for e in ev if e.get("kind") == "page" and e["n"] > told.get("page", 0)]
+    left = [p for p in b.places.values() if p["state"] in ("open", "driving") and not b.refused(p["id"]) and not b.gate(p["id"]) and not p.get("question")]
+    mark = " ".join(f"{p['id']}/{p['state']}" for p in left)
+    if new:
+        said = "\n".join(board.quoted(e["o"]["text"]) for e in new)
+        text, told["page"] = f"[Agent Wayz] Your user wrote on the page of this conversation's map:\n{said}\n\nIt is on the map already. Take it in as you would here: waze sync {mid}", new[-1]["n"]
+    elif left and is_ == "rests" and now - since > REST and mark != told.get("open") and (told.get("of") != b.top or told.get("times", 0) < REMINDS):
+        rows = "\n".join(f"- {p['id']} {board.quoted(board.short(p['title'], 90))}" for p in left[:12]) + (f"\n- and {len(left) - 12} more" if len(left) > 12 else "")
+        text = (f"[Agent Wayz] You are resting, and on the map of this conversation this is still open:\n{rows}\n\nFor each, whichever is true:\n- it is done: waze arrive {mid} ID \"what there is now, and how you saw that it works\"\n"
+                f"- it is a rule or background, not a step: put it with the waypoint that keeps it: waze reroute {mid} ID WAYPOINT \"TITLE\". If that one is reached already: waze arrive {mid} ID \"how you saw that it is kept\"\n"
+                f"- it is not done: do it now, or say why not: waze block {mid} ID \"why\", or waze wait {mid} ID \"what for\"\nThen rest. Only what you saw counts as done.")
+        told.update(open=mark, of=b.top, times=told.get("times", 0) + 1 if told.get("of") == b.top else 1)
+    else:
+        return ""
+    sessions.tell(state["sid"], text + "\n\n" + crew.NO_PERMISSION)
+    with board.alone(mid):
+        save({**read(), "told": told})
+    return text
 
 
 @contextlib.contextmanager

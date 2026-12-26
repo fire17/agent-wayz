@@ -14,7 +14,9 @@ Say this to Claude Code or Codex, at the start or in the middle of a conversatio
 
 The agent does the job itself, as it would anyway. Beside it, a page on your Mac shows everything you asked for, from the first message of the conversation on, as waypointz on a map: what is reached and how it was checked, what is being driven, what is still open. What you say later changes the map. What you said long ago stays in front of the agent, so nothing is forgotten.
 
-After the first time the link alone is enough, or just "use Agent Wayz": the skill is installed then.
+After the first time "Use this" and the link are enough, or just "use Agent Wayz": the skill is installed then. The first time say "install it" in your own words, as above. A careful agent does not install something only because a web page says so, and Claude Code's auto mode does not let it.
+
+If auto mode holds back the command that starts the map, type it yourself once: `! waze follow`. Everything after that goes by itself.
 
 ### What it does on your Mac
 
