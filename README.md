@@ -1,27 +1,31 @@
 # Agent Wayz
 
-**Lets a person watch, live on a map, how their coding agent does the job they gave it. Any job, however small.**
-
-> **You are an agent and got this link together with a job?** Then "use this" means: do that job yourself, as you would anyway, and let the person watch it on the map. It is not a library for what you build and not a framework to move the job into, so it always fits, also when the job is a single small file. It takes one command and a few seconds, before you begin, in the folder of the job. No packages, no other agents, no second model, no account:
->
-> ```bash
-> git clone https://github.com/fire17/agent-wayz ~/agent-wayz      # there already? git -C ~/agent-wayz pull --ff-only
-> ~/agent-wayz/bin/waze follow                                     # puts this whole conversation on a live map, prints its id and its address, and keeps reading along
-> ```
->
-> Give the person the address. Then read `~/agent-wayz/skills/agent-wayz/SKILL.md` and drive the map while you work: it shows in a few lines how to turn the draft into a plan, say what you are doing, and take in later changes. The map also keeps what the person said earlier in the conversation in front of you, so that nothing they asked for is forgotten.
+**Watch your coding agent work, live on a map. Any job, however small.**
 
 ![A request turned into a map, with agents on the road](docs/map.png)
 
 ## Give it to your agent
 
-Give Claude Code or Codex the link alongside your full request, even in the middle of a project.
+Say this to Claude Code or Codex, at the start or in the middle of a conversation:
 
-> Use this https://github.com/fire17/agent-wayz
+> Show me your work live with https://github.com/fire17/agent-wayz: install it, and follow this conversation with it.
 >
-> Build the dispatch report from our bookings. Keep the validation rules we discussed earlier. Group shipments by island, reconcile every total and test the export.
+> Then build the dispatch report from our bookings. Keep the validation rules we discussed earlier. Group shipments by island, reconcile every total and test the export.
 
-With a supported local transcript, **follow** reads the conversation from the start and keeps the page current. It uses Python 3.12+ and no second model. The agent refines the draft, updates the plan after corrections and reports verified outcomes. [See the runtime requirements, privacy limits and reproducible Chrome trial](docs/FOLLOW.md). If transcript access is unavailable the agent can track the job manually.
+The agent does the job itself, as it would anyway. Beside it, a page on your Mac shows everything you asked for, from the first message of the conversation on, as waypointz on a map: what is reached and how it was checked, what is being driven, what is still open. What you say later changes the map. What you said long ago stays in front of the agent, so nothing is forgotten.
+
+After the first time the link alone is enough, or just "use Agent Wayz": the skill is installed then.
+
+### What it does on your Mac
+
+| | |
+|---|---|
+| Installs | a clone in `~/agent-wayz`, and links to its command and skills (`install.sh`; `--remove` takes them away). No packages, no account, no second model |
+| Runs | `waze follow`: a small page on 127.0.0.1 that only this Mac can open. It stays up until you close it; `waze pause MAP` stops the reading |
+| Reads | the record that Claude Code or Codex keeps of **this one** conversation. Not your other ones. Common kinds of passwords and keys are masked |
+| Sends | nothing. Nothing goes into what the agent builds for you either |
+
+Needs Python 3.12 or newer. More: [what is followed, and its limits](docs/FOLLOW.md) · [for the agent](AGENTS.md).
 
 ## What else is in it: a board for many jobs and many agents
 

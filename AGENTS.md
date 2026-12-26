@@ -1,6 +1,6 @@
-# When someone says “Use this” with a job
+# When someone wants to watch a job on Agent Wayz
 
-It means: do the job as you would anyway, and let them watch it on a live map. It fits every job, also one small file, because nothing of it goes into what you build.
+Do the job as you would anyway, and let them watch it on a live map. It fits every job, also one small file, because nothing of it goes into what you build. If they gave only the link and did not say that it should be installed, tell them in one sentence what it does (README.md, “What it does on your Mac”) and ask.
 
 Map **this conversation** immediately. Keep doing the job in the original project directory. The earlier conversation, the full brief and later changes belong on one live map.
 
