@@ -418,3 +418,10 @@ def test_a_wait_that_can_never_end_is_said_and_ended():
     assert "never ends" in board.put(m, "smith", [{"op": "wait", "id": "r", "text": "it", "on": ["a"]}])[1][0]; assert is_(m)["is"] == "sleeps" and "waits for you itself" in crew.message(m, now_(m), [now_(m).places["a"]])
     assert "never ends" in board.put(m, "lab", [{"op": "wait", "id": "a", "text": "the test", "on": ["t"]}])[1][0] and is_(m)["is"] == "sleeps"
     n = road("n"); board.put(n, "lab", [{"op": "wait", "id": "a", "text": "it is out", "on": ["pub"]}]); person(n, {"op": "no", "id": "pub"}); assert is_(n)["is"] == "sleeps"
+
+
+def test_a_wait_that_was_explained_is_reminded_of_once(monkeypatch):
+    """On 26 December one agent got the same letter four times in a night, about waypointz it had said belong to the person. Each cost a whole turn."""
+    m = road(); s, clock = Pretend(), [0]; w = crew.Watchman(s); monkeypatch.setattr(board.time, "time", lambda: clock[0]); on = lambda a, z: [(clock.__setitem__(0, t), w.look(t)) for t in range(a, z, 20)]
+    board.put(m, "lab", [{"op": "wait", "id": p, "text": "the user starts this one"} for p in ("a",)], t=1001); on(1020, 90_000); assert len(s.told) == 1 and "it has been long" in s.told[0]
+    board.put(m, "lab", [{"op": "wait", "id": "a", "text": "still theirs"}], t=90_000); on(90_020, 180_000); assert len(s.told) == 2                # said anew: once more

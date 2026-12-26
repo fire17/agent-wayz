@@ -317,6 +317,12 @@ def wake_due(life: Life, name: str, gear: str, since: float, now: float, new: fl
     return name not in life.calm and _due(life.wakes.get(name, []), g["sleeps"], g["again"], g["tries"], since, now, new)
 
 
+def reminded(b: board.Board, life: Life, name: str, now: float) -> bool:
+    """All it has left are waits that it explained and that name nothing to wait for. One reminder that it has been long is enough: each letter costs a whole turn, and nothing has changed."""
+    go = [p for p, _, _ in way(b, name, now)["go"]]
+    return bool(go) and all(p["state"] == "waiting" and not p.get("on") and not b.circle(p["id"]) for p in go) and max(life.wakes.get(name) or [0]) > max(p.get("t", 0) for p in go)
+
+
 def jam_due(life: Life, name: str, gear: str, since: float, now: float, new: float = 0) -> bool:
     """Its question holds the road since then: is it time to clear it?"""
     g = GEARS[gear]
@@ -398,7 +404,7 @@ class Watchman:
         got, was = judge(b, name, state, now), life.states.get(name) or {}
         if (got["is"], got["text"]) != (was.get("is"), was.get("text")):
             board.put(mid, "watch", [{"op": "state", "name": name, **got, "since": since}], t=now)
-        elif got["is"] == "sleeps" and wake_due(life, name, life.gear[name], max(since, was.get("t", 0)), now, news(b, life, name, [p for p, _, _ in way(b, name, now)["go"]])):
+        elif got["is"] == "sleeps" and not reminded(b, life, name, now) and wake_due(life, name, life.gear[name], max(since, was.get("t", 0)), now, news(b, life, name, [p for p, _, _ in way(b, name, now)["go"]])):
             self.wake(mid, name, now)
 
     def wake(self, mid: str, name: str, now: float | None = None, by: str = "watch") -> str:

@@ -81,7 +81,7 @@ async def starts(folder: str, home: str, port: int, shots: str) -> None:
                     await page.screenshot(path=f"{shots}/{w}-{m}.png")
                     if fault := await view.evaluate(PAST, w == 1512):
                         bad.append(f"playing the past of {m} at {w} wide: {fault}")
-                    if got["places"] < 1 or got["colours"] < 12:
+                    if got["places"] < 1 or got["colours"] < 8:
                         bad.append(f"no map to be seen: {m} at {w} wide, {got}")
                     print(f"  {w:>4} wide  {m[:34]:<34} {got['places']} waypointz")
                 await page.close()

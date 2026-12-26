@@ -1,24 +1,17 @@
 # Agent Wayz
 
-**Any request becomes a road map, and AI agents drive it, live.**
+**Lets a person watch, live on a map, how their coding agent does the job they gave it. Any job, however small.**
 
-**Coding agent given this link with a task?** Read [AGENTS.md](AGENTS.md) and [the skill](skills/agent-wayz/SKILL.md) now. Run `bin/waze follow` from this checkout for the current conversation. Share its URL, organize the whole job into stops, then drive and revise them as you work. Keep the same map for later messages.
+> **You are an agent and got this link together with a job?** Then "use this" means: do that job yourself, as you would anyway, and let the person watch it on the map. It is not a library for what you build and not a framework to move the job into, so it always fits, also when the job is a single small file. It takes one command and a few seconds, before you begin, in the folder of the job. No packages, no other agents, no second model, no account:
+>
+> ```bash
+> git clone https://github.com/fire17/agent-wayz ~/agent-wayz      # there already? git -C ~/agent-wayz pull --ff-only
+> ~/agent-wayz/bin/waze follow                                     # puts this whole conversation on a live map, prints its id and its address, and keeps reading along
+> ```
+>
+> Give the person the address. Then read `~/agent-wayz/skills/agent-wayz/SKILL.md` and drive the map while you work: it shows in a few lines how to turn the draft into a plan, say what you are doing, and take in later changes. The map also keeps what the person said earlier in the conversation in front of you, so that nothing they asked for is forgotten.
 
 ![A request turned into a map, with agents on the road](docs/map.png)
-
-Say or type what you want. A model turns it into a map: a destination, areas, and waypointz, with what depends on what and which of your exact words asked for each. Then coding agents ([Claude Code](https://claude.com/claude-code) sessions) take the roads, and you watch them drive.
-
-## What it does
-
-- **Every word is accounted for.** Your request is coloured like with a marker. Code counts, not a model, whether each phrase has a place on the map.
-- **Agents, live.** Each agent is a genie on its road. Its subagents hang on strings, its shells and monitors circle it, and a workflow is a flying carpet with its crew. Click any of them: what it does now, its first prompt, its speed, its memory.
-- **Questions block nobody.** A question stands beside the road with its answers. Agents take the best one and go on. Only a road without a way back waits for your yes.
-- **Nobody rests beside open road.** Guides notice a sleeper, a neglected waypoint, an agent that leans on its helpers. A gate runs whenever a launched agent wants to end its turn.
-- **Gears.** Set an agent from park to full, and the guides go by it.
-- **Launch agents from the map.** Choose waypointz, read and change each first prompt, pick a model for each, start real sessions in their own windows, or one lead that sends out helpers of its own, and close them when they are done.
-- **History.** One project over many sessions on one timeline, the imagined road beside the one really driven, and any past conversation as a map you can play from the beginning.
-- **Costs.** What every waypoint took, and cheaper ways, with evidence.
-- **Seven themes**, and a skill to make more.
 
 ## Give it to your agent
 
@@ -30,7 +23,21 @@ Give Claude Code or Codex the link alongside your full request, even in the midd
 
 With a supported local transcript, **follow** reads the conversation from the start and keeps the page current. It uses Python 3.12+ and no second model. The agent refines the draft, updates the plan after corrections and reports verified outcomes. [See the runtime requirements, privacy limits and reproducible Chrome trial](docs/FOLLOW.md). If transcript access is unavailable the agent can track the job manually.
 
-## Start a separate model-planned board
+## What else is in it: a board for many jobs and many agents
+
+None of this is needed to watch one agent at work. It is there for people who want more.
+
+- **Every word is accounted for.** Your request is coloured like with a marker. Code counts, not a model, whether each phrase has a place on the map.
+- **Agents, live.** Each agent is a genie on its road. Its subagents hang on strings, its shells and monitors circle it, and a workflow is a flying carpet with its crew. Click any of them: what it does now, its first prompt, its speed, its memory.
+- **Questions block nobody.** A question stands beside the road with its answers. Agents take the best one and go on. Only a road without a way back waits for your yes.
+- **Nobody rests beside open road.** Guides notice a sleeper, a neglected waypoint, an agent that leans on its helpers. A gate runs whenever a launched agent wants to end its turn.
+- **Gears.** Set an agent from park to full, and the guides go by it.
+- **Launch agents from the map.** Choose waypointz, read and change each first prompt, pick a model for each, start real sessions in their own windows, or one lead that sends out helpers of its own, and close them when they are done.
+- **History.** One project over many sessions on one timeline, the imagined road beside the one really driven, and any past conversation as a map you can play from the beginning.
+- **Costs.** What every waypoint took, and cheaper ways, with evidence.
+- **Seven themes**, and a skill to make more.
+
+### Start the board
 
 You need a Mac, Python 3.12 or newer, and Claude Code. To launch agents from the map, also `tmux`. The server and the page use no packages.
 

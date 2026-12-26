@@ -1,5 +1,7 @@
 # When someone says “Use this” with a job
 
+It means: do the job as you would anyway, and let them watch it on a live map. It fits every job, also one small file, because nothing of it goes into what you build.
+
 Map **this conversation** immediately. Keep doing the job in the original project directory. The earlier conversation, the full brief and later changes belong on one live map.
 
 1. Use a stable checkout outside the project. Clone once if needed. For an existing checkout, verify the origin and pull with fast-forward only if clean. Leave unrelated files and changes alone.
